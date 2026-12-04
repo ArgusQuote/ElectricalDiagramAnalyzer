@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Run the DevTestEnv full-pipeline stack (PageFilterV5 + PanelSearchToolV26 +
-BreakerTableParserAPIv14) over every PDF in a directory.
+Run the production-aligned full-pipeline stack (PageFilterV3 + PanelSearchToolV27
++ BreakerTableParserAPIv18 + production component merge + _rules_safe_components
++ RulesEngine8) over every PDF in a directory.
 
 Each PDF gets its own intermediate artifact subdir under BATCH_ARTIFACT_ROOT and
 a JobSummaries entry matching DevTestEnv.py output shape.
@@ -23,11 +24,20 @@ from pathlib import Path
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(script_dir)
 if project_root not in sys.path:
-    sys.path.append(project_root)
+    sys.path.insert(0, project_root)
 
-# ---------- IMPORTS ----------
-from PageFilter.PageFilterV5 import PageFilter
-from VisualDetectionToolLibrary.PanelSearchToolV26 import PanelBoardSearch
+# Match production thread caps and torch/OpenCV determinism before heavy imports.
+from DevEnv.harness_runtime import (
+    create_production_page_filter,
+    create_production_panel_finder,
+    dedupe_pdfs_by_md5,
+    get_production_default_overrides,
+    init_determinism,
+    merge_component_from_btp,
+    run_production_rules,
+)
+
+init_determinism()
 
 # Parser API is selectable so a batch can be re-run against an older generation
 # for a like-for-like comparison without editing this file.
@@ -39,11 +49,11 @@ _PARSER_APIS = {
     "17": "OcrLibrary.BreakerTableParserAPIv17",
     "18": "OcrLibrary.BreakerTableParserAPIv18",
 }
-DEFAULT_PARSER_API = "15"
+DEFAULT_PARSER_API = "18"
 
 
 def load_parser_api(version: str):
-    """Import the requested BreakerTableParser API and return (pipeline_cls, version_str)."""
+    """Import the requested BreakerTableParser API and return (pipeline_cls, version_str, reset_fn)."""
     import importlib
 
     try:
@@ -54,7 +64,8 @@ def load_parser_api(version: str):
         ) from None
 
     module = importlib.import_module(module_name)
-    return module.BreakerTablePipeline, module.API_VERSION
+    reset_fn = getattr(module, "reset_name_deduper", None)
+    return module.BreakerTablePipeline, module.API_VERSION, reset_fn
 
 DEFAULT_INPUT_DIR = Path("~/Documents/NewTest").expanduser()
 BATCH_ARTIFACT_ROOT = Path("~/ElectricalDiagramAnalyzer/DevEnv/BatchRuns").expanduser()
@@ -110,96 +121,22 @@ def normalize_header_attrs(attrs: dict | None) -> dict:
     }
 
 
-def build_component_summary(img_path: str, result: dict, unnamed_counts: dict[str, int]) -> dict:
-    stages = result.get("results") or {}
-    hdr_res = stages.get("header") or {}
-
-    raw_name = str((hdr_res.get("name") or "")).strip()
-    base_name = raw_name if raw_name else "(unnamed)"
-
-    unnamed_counts[base_name] = unnamed_counts.get(base_name, 0) + 1
-    occurrence = unnamed_counts[base_name]
-
-    if occurrence == 1:
-        final_name = base_name
-    else:
-        final_name = f"{base_name} ({occurrence})"
-
-    attrs = normalize_header_attrs((hdr_res.get("attrs") or {}))
-
-    panel_note = str(hdr_res.get("panelNote") or "").strip()
-    special_header_type = hdr_res.get("specialHeaderType")
-    panel_status = str((result.get("panelStatus") or "")).strip()
-
-    return {
-        "type": "panelboard",
-        "name": final_name,
-        "source": str(img_path),
-        "panelStatus": panel_status,
-        "panelNote": panel_note,
-        "specialHeaderType": ensure_json_safe(special_header_type) if isinstance(special_header_type, dict) else None,
-        "attrs": attrs,
-    }
+def build_component_summary(
+    img_path: str,
+    result: dict,
+    unnamed_counts: dict[str, int] | None = None,
+) -> dict:
+    """Delegate to production uplink_server._merge_component_from_btp()."""
+    return ensure_json_safe(merge_component_from_btp(result, str(img_path)))
 
 
 def build_default_ui_overrides() -> dict:
-    return {
-        "panelboards": {
-            "bussing_material": "ALUMINUM",
-            "allow_plug_on_breakers": True,
-            "rating_type": "FULLY_RATED",
-            "allow_feed_thru_lugs": True,
-            "default_trim_style": "FLUSH",
-            "enclosure": "NEMA1",
-            "allow_square_d_spd": True,
-        },
-        "transformers": {
-            "winding_material": "ALUMINUM",
-            "temperature_rating": 150,
-            "default_type": "3PHASESTANDARD",
-            "weathershield": False,
-            "mounting": "FLOOR",
-            "resin_enclosure": "3R",
-        },
-        "disconnects": {
-            "allow_littlefuse": True,
-            "default_switch_type": "GENERAL_DUTY",
-            "default_enclosure": "NEMA1",
-            "default_fusible": True,
-            "default_ground_required": True,
-            "default_solid_neutral": True,
-        },
-    }
+    return get_production_default_overrides()
 
 
 def build_rules_result_from_components(components: list[dict]) -> dict:
-    rules_result = {}
-
-    for component in components:
-        name = component["name"]
-        attrs = component["attrs"]
-
-        missing = []
-        if attrs.get("amperage") in (None, "", "NONE"):
-            missing.append("amperage")
-        if attrs.get("voltage") in (None, "", "NONE"):
-            missing.append("voltage")
-
-        spaces = attrs.get("spaces")
-        if spaces in (None, "", "NONE"):
-            missing.append("spaces")
-
-        if missing:
-            panel_note = str(component.get("panelNote") or "").strip()
-            if panel_note:
-                skipped_msg = panel_note
-            else:
-                skipped_msg = f"Missing required attributes: {', '.join(missing)}"
-
-            rules_result[name] = {"Skipped": skipped_msg}
-        else:
-            rules_result[name] = {"ReadyForRules": True}
-
+    """Run production _rules_safe_components() + active RulesEngine (RE8)."""
+    rules_result, _safe, _overrides, _engine = run_production_rules(components)
     return rules_result
 
 
@@ -211,9 +148,14 @@ def process_one_pdf(
     *,
     debug: bool,
     api_version: str,
+    reset_name_deduper_fn=None,
 ) -> dict:
     run_start_ts_ms = now_ts_ms()
     run_start_perf = time.perf_counter()
+
+    # Match production per-job panel-name deduplication.
+    if callable(reset_name_deduper_fn):
+        reset_name_deduper_fn()
 
     job_id = build_job_id(input_pdf)
     job_dir = SUMMARY_ROOT_DIR / job_id
@@ -229,21 +171,10 @@ def process_one_pdf(
     print(f"[JOB] job_dir={job_dir}")
     print(f"[JOB] pdf={input_pdf}")
 
-    # ---- 1) PageFilter ----
+    # ---- 1) PageFilter (matches production PageFilterV3) ----
     print("\n[PageFilter] starting…")
-    page_filter = PageFilter(
-        output_dir=str(filter_out_dir),
-        dpi=400,
-        longest_cap_px=9000,
-        proc_scale=0.5,
-        use_ocr=True,
-        ocr_gpu=True,
-        verbose=True,
-        debug=False,
-        rect_w_fr_range=(0.10, 0.55),
-        rect_h_fr_range=(0.10, 0.60),
-        min_rectangularity=0.70,
-        min_rect_count=2,
+    page_filter = create_production_page_filter(
+        filter_out_dir, ocr_gpu=False, debug=False, verbose=True
     )
     kept_pages, dropped_pages, filtered_pdf, log_json = page_filter.readPdf(str(input_pdf))
     print(f"[PageFilter] kept={len(kept_pages)} dropped={len(dropped_pages)} filtered_pdf={filtered_pdf}")
@@ -251,25 +182,9 @@ def process_one_pdf(
     pdf_for_finder = Path(filtered_pdf) if (filtered_pdf and len(kept_pages) > 0) else input_pdf
     print(f"[PanelFinder] using PDF: {pdf_for_finder}")
 
-    # ---- 2) PanelBoardSearch ----
+    # ---- 2) PanelBoardSearch (matches production PanelSearchToolV27) ----
     print("\n[PanelFinder] starting…")
-    finder = PanelBoardSearch(
-        output_dir=str(finder_out_dir),
-        dpi=400,
-        render_dpi=1400,
-        aa_level=8,
-        render_colorspace="gray",
-        min_void_area_fr=0.004,
-        min_void_w_px=90,
-        min_void_h_px=90,
-        max_void_area_fr=0.30,
-        void_w_fr_range=(0.20, 0.60),
-        void_h_fr_range=(0.15, 0.55),
-        min_whitespace_area_fr=0.01,
-        margin_shave_px=6,
-        pad=6,
-        verbose=True,
-    )
+    finder = create_production_panel_finder(finder_out_dir, dpi=400, verbose=True)
     crops = finder.readPdf(str(pdf_for_finder))
     print(f"[PanelFinder] wrote {len(crops)} crop(s) to {finder_out_dir}")
 
@@ -310,7 +225,14 @@ def process_one_pdf(
     rules_result = build_rules_result_from_components(components)
 
     panels_with_status = sum(1 for c in components if c.get("panelStatus"))
-    panels_ready = sum(1 for v in rules_result.values() if v.get("ReadyForRules"))
+    panels_ready = sum(
+        1
+        for v in rules_result.values()
+        if isinstance(v, dict)
+        and "Skipped" not in v
+        and "Error" not in v
+        and "error" not in v
+    )
 
     summary = {
         "ok": True,
@@ -399,6 +321,11 @@ def parse_args() -> argparse.Namespace:
         default="NewTestBatch",
         help="Prefix for the batch job id (default: NewTestBatch)",
     )
+    parser.add_argument(
+        "--include-duplicates",
+        action="store_true",
+        help="Do not skip byte-identical duplicate PDFs in --input-dir",
+    )
     return parser.parse_args()
 
 
@@ -416,10 +343,19 @@ def main() -> int:
         print(f"[ERROR] No PDFs found in {input_dir}")
         return 1
 
+    skipped_duplicates = []
+    if not args.include_duplicates and len(pdfs) > 1:
+        pdfs, skipped_duplicates = dedupe_pdfs_by_md5(pdfs)
+        for dup in skipped_duplicates:
+            print(
+                f"[DEDUPE] skipping {dup['duplicate_name']} "
+                f"(byte-identical to {dup['duplicate_of_name']}, md5={dup['md5'][:10]})"
+            )
+
     SUMMARY_ROOT_DIR.mkdir(parents=True, exist_ok=True)
     artifact_root.mkdir(parents=True, exist_ok=True)
 
-    pipeline_cls, api_version = load_parser_api(args.api)
+    pipeline_cls, api_version, reset_name_deduper_fn = load_parser_api(args.api)
 
     batch_stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     batch_id = f"{args.batch_label}__{api_version}__{batch_stamp}"
@@ -431,7 +367,7 @@ def main() -> int:
 
     print(f"[Batch] id={batch_id}")
     print(f"[Batch] input_dir={input_dir}")
-    print(f"[Batch] pdfs={len(pdfs)}")
+    print(f"[Batch] pdfs={len(pdfs)} (skipped_exact_duplicates={len(skipped_duplicates)})")
     print("[ParserAPI] API_VERSION:", api_version)
     print("[ParserAPI] debug:", debug)
 
@@ -456,6 +392,7 @@ def main() -> int:
                 pipe,
                 debug=debug,
                 api_version=api_version,
+                reset_name_deduper_fn=reset_name_deduper_fn,
             )
             results.append(result)
         except Exception as exc:
@@ -476,6 +413,7 @@ def main() -> int:
         "api_version": api_version,
         "parser_debug": debug,
         "pdf_count": len(pdfs),
+        "skipped_duplicates": skipped_duplicates,
         "success_count": len(results),
         "failure_count": len(failures),
         "cycle_time_ms": batch_cycle_ms,

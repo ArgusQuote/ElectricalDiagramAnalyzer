@@ -44,8 +44,10 @@ from MLCellReader.cell_data import (  # noqa: E402
     TARGET_POLES,
     data_root,
     list_labeled_samples,
+    load_manifest,
     models_dir,
 )
+from MLCellReader.train_cell_classifier import build_pdf_content_groups  # noqa: E402
 
 THRESHOLDS = (0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.7, 0.8, 0.9)
 BATCH_SIZE = 256
@@ -66,6 +68,32 @@ def newest_fold_set(root: Path, target: str, folds: int) -> List[Path]:
     if missing:
         raise SystemExit(f"[tune] {target}: no completed run for fold(s) {missing} under {root}")
     return [newest[f] for f in range(folds)]
+
+
+def check_fold_leakage(
+    run_dirs: List[Path],
+    samples: List[dict],
+    root: Path,
+) -> List[dict]:
+    """Detect whether any duplicate PDF content-group was split across different folds."""
+    pdf_to_folds: Dict[str, List[str]] = defaultdict(list)
+    for run_dir in run_dirs:
+        meta = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))["meta"]
+        for pdf in meta.get("val_pdfs", []):
+            pdf_to_folds[pdf].append(run_dir.name)
+
+    _, merged_groups = build_pdf_content_groups(samples, manifest=load_manifest(root), root=root)
+    leaks = []
+    for grp in merged_groups:
+        folds_hit = {f for pdf in grp["pdfs"] for f in pdf_to_folds.get(pdf, [])}
+        if len(folds_hit) > 1:
+            leaks.append({
+                "names": grp["names"],
+                "pdfs": grp["pdfs"],
+                "folds": sorted(folds_hit),
+                "reasons": grp["reasons"],
+            })
+    return leaks
 
 
 def held_out_predictions(run_dirs: List[Path], samples: List[dict]) -> List[dict]:
@@ -170,11 +198,19 @@ def main() -> int:
     report = {}
     for target in (TARGET_POLES, TARGET_AMPS):
         run_dirs = newest_fold_set(models_dir(root), target, args.folds)
-        rows = held_out_predictions(run_dirs, list_labeled_samples(root, target))
+        samples = list_labeled_samples(root, target)
+        fold_leaks = check_fold_leakage(run_dirs, samples, root)
+        for leak in fold_leaks:
+            print(
+                f"[tune] WARNING ({target}): duplicate PDFs split across folds "
+                f"{leak['names']} -> {leak['folds']} ({'; '.join(leak['reasons'])})"
+            )
+        rows = held_out_predictions(run_dirs, samples)
         results = sweep(rows)
         report[target] = {
             "fold_runs": [d.name for d in run_dirs],
             "cells": len(rows),
+            "fold_leakage_warnings": fold_leaks,
             "sweep": results,
             "per_class_fills": {str(t): per_class_fills(rows, t) for t in THRESHOLDS},
             "pinned_gate": evaluate_pin(rows, pins.get(target, {})),

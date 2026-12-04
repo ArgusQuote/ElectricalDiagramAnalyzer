@@ -18,9 +18,161 @@ This file tracks known bugs, limitations, and deferred work items for the projec
 
 ## Current Open Issues
 
-- **Production OCR advanced to APIv17; APIv18 ML cell-classifier fallback validated but NOT production -- documented 2026-11-06 (through commit `380a953`)** --
- Supersedes the "APIv15 raw-cell fallback" entry below as the current production
- state. Confirm against the imports at the top of `AnvilUplinkCode/uplink_server.py`.
+- **Codebase & harness audit: weaknesses and sources of confusion -- documented 2026-12-04** --
+ Audit of the committed codebase across `origin/Production` (`85a61bd`),
+ `origin/Production_Test` (`4ba1701`), and `origin/TOOL_DEVELOPMENT_V3_MS` (`4f34a2f`)
+ focusing on what weakens test/eval harnesses or causes developer confusion.
+ **1. Branch drift and file-name collisions (highest confusion risk):**
+ - All three active branches have diverged again. On 2026-11-22 LW pushed `85a61bd`
+   ("LW updating iline rules and builder": `RulesEngine/RulesEngine8.py` +1628/-2148,
+   `PartNumberSelector/PartNumberBuilder2.py` +80 lines) to `origin/Production`.
+   `Production_Test` (`4ba1701`, deployed on Paperspace 2026-11-16) does NOT have
+   `85a61bd`; `Production` does NOT have Marco's ML `BreakerTableParser15`/`APIv18`
+   or `MLCellReader/`; and `TOOL_DEVELOPMENT_V3_MS` (`4f34a2f`) lacks all of LW's
+   November work (`PanelSearchToolV27`, `RulesEngine8`, `PartNumberBuilder2`,
+   `BreakerHeaderFinder` OCR reuse, `DevTestEnv` timing).
+ - `OcrLibrary/BreakerTableParser15.py` and `OcrLibrary/BreakerTableParserAPIv18.py`
+   exist with different implementations on `Production` vs `Production_Test`, which
+   already caused a silent merge regression in `e363339`.
+ **2. Test/eval harness weaknesses (what can mislead or miss real bugs):**
+ - **Zero RulesEngine or Specs_Analyzer regression coverage:** `DevEnv/DevTestEnv.py`,
+   `DevEnv/DevTestEnvBatch.py`, and `DevEnv/compare_breaker_apis.py` never call
+   `RulesEngine7`/`RulesEngine8` -- their `build_rules_result_from_components()` is a
+   stub that only checks whether `amperage`/`voltage`/`spaces` are present and returns
+   `{"ReadyForRules": True}`. The only script importing any RulesEngine is
+   `DevEnv/capacity_test.py`, which is still pinned to `RulesEngine4` (+ `APIv11`,
+   `PanelSearchToolV25`). `Spec_Sheet_Analysis/Specs_AnalyzerV7.py` has no dev/eval
+   harness at all, and there is no `tests/` unit-test suite. Large refactors like
+   `85a61bd` (3,696 lines in `RulesEngine8`) ship without automated regression checks.
+ - **Harnesses don't mirror production's stack or sanitization:** `compare_breaker_apis.py`
+   and `DevTestEnvBatch.py` run `PageFilterV5` + `PanelSearchToolV26` (production runs
+   `PageFilterV3` + `PanelSearchToolV27`). Harnesses copy-paste `build_component_summary()`
+   instead of calling `uplink_server._merge_component_from_btp()` and
+   `_rules_safe_components()`, so sanitization/suppression bugs are invisible to dev runs.
+ - **Batch state leakage and non-determinism:** `compare_breaker_apis.py` and
+   `DevTestEnvBatch.py` never call `reset_name_deduper()` between PDFs, so `_NAME_COUNTS`
+   leaks across jobs (producing bogus `(2)` suffixes like `B (2)`, `3RPA (2)` and risking
+   APIv17-vs-APIv18 counter drift if one pipeline errors on a crop). None of the OCR
+   harnesses call `WorkerSetup.cap_thread_pools()` / `set_runtime_determinism()` (only
+   `uplink_server.py` and `capacity_test.py` do), so threading/cuDNN behavior can differ
+   from production.
+ - **Silent artifact clobbering in `compare_breaker_apis.py`:** APIv17 and APIv18 parse
+   crops in the same `finder_dir`, so APIv18 overwrites APIv17's `review_overlays/` and
+   `debug/` PNGs on disk, preventing side-by-side visual comparison.
+ - **Unversioned shared modules invalidate historical A/B comparisons:**
+   `AnchoringClasses/BreakerHeaderFinder.py` and `BreakerFooterFinder.py` are edited in
+   place and shared by `Analyzer10`/`11`/`12` (and thus `APIv8`–`APIv18`), so older API
+   versions no longer reproduce their historical behavior.
+ - **Duplicate PDFs / shared pages contaminate metrics and CV folds:**
+   - `B.pdf` and `D.pdf` are byte-identical (`md5 4defe81aa3670dba063faa51952cff80`), and
+     `N.pdf` and `NESTLE.pdf` carry the same panels. In the 2026-11-07 29-PDF APIv17-vs-18
+     report, 25 of the +55 breaker gains (`B`+22/`D`+22, `N`+3/`NESTLE`+3) are
+     double-counted (30 unique breaker gains on unique sheets).
+   - In `MLCellReader` (`~/Documents/CellAnnotations/manifest.jsonl`), `train_cell_classifier.py`
+     splits 5-fold CV by file-level `source_pdf_md5`. `Electrical_Takeoff_page7.pdf` (124
+     crops, extracted page 7 of `derekfirst.pdf`) and `derekfirst.pdf` (124 byte-identical
+     crops) have different PDF hashes and landed in **opposite folds** (poles: 0 vs 3;
+     amps: 3 vs 4). Likewise `ELECTRICAL SET (Mark Up).pdf` and `Panels_Example.pdf` (both
+     880 crops across the same 9 panels, 650 identical cell boxes) landed in **opposite
+     folds** (3 vs 4 for both targets). This leaks identical/near-identical cells across
+     train and val in 5-fold CV and `tune_fallback_gate.py`.
+   - In `MLTableDetection` (`v8_holdout/`), `real__Electrical_Takeoff_page7__page001.png`
+     is in training while `derekfirst` was in Set A held-out eval, and Set B counted both
+     `ELECTRICAL SET (Mark Up)` and `Panels_Example`.
+ **3. Repo clutter and misleading labels/constants:**
+ - **Wrong or stale version labels:** `OcrLibrary/BreakerTableAnalyzer11.py` exports
+   `ANALYZER_VERSION = "Analyzer9"`; `DevEnv/DevTestEnvBatch.py` still defaults to
+   `DEFAULT_PARSER_API = "15"` (docstring says `APIv14`); `uplink_server.py` still carries
+   `PanelSearchToolV18` comments, imports `RulesEngine8 as RE2`, and loads `Specs_AnalyzerV7`
+   under the importlib module name `argus_specs_analyzer_v5`.
+ - **Tracked build/run artifacts:** 49 `.pyc` files remain tracked in git despite
+   `*.py[cod]` in `.gitignore` (causing dirty-tree noise after runs); 358 JSON/CSV files
+   (~128 MB) under `DevEnv/JobSummaries/` are committed to git (`.git` is ~100 MB; local
+   `DevEnv/JobSummaries/` is ~873 MB).
+ - **Backup and legacy file sprawl:** 27+ `*bkup*.py` files sit alongside live modules in
+   `AnvilUplinkCode/`, `AnchoringClasses/`, and `Backups/`; 11 API versions (`v8`–`v18`),
+   7 `Specs_Analyzer` versions, 7 `RulesEngine` versions, and ~15 older `DevEnv/` scripts
+   (several with hardcoded `/home/marco/...` paths) obscure which files are live.
+
+- **Production promoted to APIv18 (ML cell-classifier fallback) + PanelSearchToolV27 + RulesEngine8 on branch `Production_Test` -- deployed on Paperspace 2026-11-16 (commit `4ba1701`)** --
+ Supersedes the APIv17 entry below as the current production state. Confirm against
+ the imports at the top of `AnvilUplinkCode/uplink_server.py` on the deployed branch.
+ **Production stack (`Production_Test` @ `4ba1701`):** `PageFilterV3`,
+ `PanelSearchToolV27`, `BreakerTableParserAPIv18` (→ `BreakerTableAnalyzer12` +
+ `PanelHeaderParserV12` + `BreakerTableParser15` + `MLCellReader`), `RulesEngine8`
+ (→ `PartNumberBuilder2`), `Specs_AnalyzerV7` (dynamic import).
+ **Branch layout (all pushed to `origin`):**
+ - `Production_Test` -- new deploy branch. Cut from `Production` @ `12882c7`, then
+ `TOOL_DEVELOPMENT_V3_MS` @ `4f34a2f` merged in (`e363339`), then `d0ae7e7`
+ (restore LW's `DevTestEnv.py`) and `4ba1701` (restore V27 / RE8 imports and LW's
+ APIv18 speed changes). Checked out on Paperspace.
+ - `Production` -- LW's branch. Advanced on 2026-11-22 (`85a61bd`, I-Line updates to
+ `RulesEngine8.py` and `PartNumberBuilder2.py`), so it has diverged from `Production_Test`.
+ Its `uplink_server.py` also imports an `APIv18`, but that is **LW's different file**
+ (Parser14, no ML; see the name collision below).
+ - `TOOL_DEVELOPMENT_V3_MS` -- Marco's dev branch, still at `4f34a2f`. It does NOT
+ contain `PanelSearchToolV27`, `RulesEngine8` or `PartNumberBuilder2`, and its
+ `uplink_server.py` still imports V26 / RE7.
+ **What LW's `Production` work added (2026-10-31 .. 2026-11-15):** server-call
+ security hardening (`db1ab25`); NEMA 3R trim removal and FTL box resizing
+ (`89865b5`); `RulesEngine8` + `PartNumberBuilder2`, which fix overwritten configs and
+ unapplied digest footnotes (mainly NQ / NF; "still in progress", `d93e44c`);
+ `PanelSearchToolV27`, which renders each page once at high DPI and cuts every crop
+ from it; opt-in `BreakerHeaderFinder` OCR reuse (`ARGUS_REUSE_CAPPED_HEADER_OCR=1`)
+ and timing (`ARGUS_PROFILE_HEADER_FOOTER=1`); the `DevTestEnv.py`
+ `PerformanceTracker` (`timing_report.json`) (`a2c5963`).
+ **Merge pitfall found and fixed (2026-11-15):** the `e363339` merge reported no
+ conflicts, but it silently reverted LW's work in three files: `uplink_server.py`
+ went back to V26 / RE7, LW's APIv18 overlay-blend and reader-reuse changes were
+ dropped, and `DevTestEnv.py` lost the timing tracker. All three were restored in
+ `d0ae7e7` / `4ba1701`. Cause: both developers had independently created
+ `OcrLibrary/BreakerTableParser15.py` and `OcrLibrary/BreakerTableParserAPIv18.py`
+ with different contents. Git kept one side of each file without flagging it.
+ **Still lost (deferred, Marco's call):** LW's `BreakerTableParser15.py` (Parser14 plus
+ batched EasyOCR via `readtext_batched`) is not in `Production_Test`; only Marco's ML
+ Parser15 is. LW's APIv18 never imported it, so production behavior is unaffected.
+ It survives in git history at `12882c7`. Reviving it needs a new parser version that
+ combines batching with the ML fallback.
+ **Validation behind the promotion:**
+ - **Paperspace APIv17-vs-APIv18 comparison (2026-11-07, `DevEnv/compare_breaker_apis.py`,
+ report `DevEnv/JobSummaries/APIComparison/20261107_211555_352294/`, committed in
+ `4f34a2f`):** 29 PDFs, 0 job failures, 221 panels: 206 `MATCH`, 13 `CHANGED`,
+ 2 `RAW_ONLY`. Breakers **5492 → 5547 (+55)**, none lost, no amps/poles value changed,
+ 0 GFI differences. All gains were `1P_20A`: B +22 and D +22 (same panels: B +8,
+ A +11, LIA +3), N +3 and NESTLE +3 (same panels: 3RPA +2, 1RPA +1), generic2 +4
+ (RIA +3, R1 +1), C +1. The two `RAW_ONLY` panels (3LPA in N and NESTLE) have
+ identical breakers and differ only in `breakerPositionIssues`.
+ - **Visual check:** the 22 B/D classifier fills had already been confirmed by eye.
+ On 2026-11-15 Marco reviewed the review overlays for all changed panels, including
+ annotated copies that print each read value in its cell (`1 ML` = classifier fill),
+ and approved promotion. These images are on his laptop only, outside the repo, at
+ `~/important results/<PDF>/*_readings.png`.
+ - **Merged-code smoke test (Paperspace, 2026-11-15, before the restart):** all changed
+ modules compile; `uplink_server.py` imports cleanly as a worker
+ (`_EDA_WORKER_SUBPROCESS=1`) and reports `API_18` / `RulesEngine8` /
+ `PanelSearchToolV27`; `CellFallbackReader` loads both pinned models with matching
+ sha256 on CPU. End-to-end B.pdf through `DevTestEnv.py` gave **42 / 38 / 38 = 118**
+ breakers, identical to the 2026-11-07 APIv18 run, in about 60 s (161 s on 2026-11-07,
+ consistent with LW's speed changes).
+ **Deployment (operational, Paperspace):** `anvil-uplink` restarted 2026-11-16 00:07 UTC
+ with no jobs queued or running; it reconnected to "Argus Automated BOM", and all four
+ workers reported `models loaded | API_VERSION=API_18`. Models:
+ `/home/paperspace/Documents/CellAnnotations/models/{poles_20261027_140858_final,amps_20261027_141547_final}/model.pt`,
+ sha256 matching `MLCellReader/production_models.json`. The classifier loads lazily,
+ so the startup log does not show it. **Not yet confirmed:** that a live customer job
+ logged `[cell_fallback] classifier fallback ON` and produced a `cellClassifier` block
+ on its components. Paperspace was unreachable on 2026-11-21 and 2026-12-04 (`No route to host`).
+ **Open follow-ups (Marco's call):**
+ 1. Confirm the first live job's classifier log line and `cellClassifier` block.
+ 2. Reconcile branches: decide whether `Production_Test` replaces `Production`, and
+ bring `TOOL_DEVELOPMENT_V3_MS` up to date with it. Agree with LW on version-number
+ ownership so file-name collisions don't recur.
+ 3. Decide whether to build a parser combining LW's batched OCR with the ML fallback.
+ 4. Retire APIv17 / Parser14 once production has run cleanly for a while.
+
+- **Production OCR advanced to APIv17; APIv18 ML cell-classifier fallback validated but NOT production -- documented 2026-11-06 (through commit `380a953`; SUPERSEDED 2026-11-16 by the `Production_Test` entry above)** --
+ Supersedes the "APIv15 raw-cell fallback" entry below as the production
+ state at the time. Confirm against the imports at the top of `AnvilUplinkCode/uplink_server.py`.
  **Production stack (`uplink_server.py`):** `PageFilterV3`, `PanelSearchToolV26`,
  `BreakerTableParserAPIv17` (→ `BreakerTableAnalyzer12` + `PanelHeaderParserV12` +
  `BreakerTableParser14`), `RulesEngine7`, `Specs_AnalyzerV7` (dynamic import, switched
@@ -132,6 +284,8 @@ This file tracks known bugs, limitations, and deferred work items for the projec
  **Remaining before promotion (Marco's call):** switch `uplink_server.py` from APIv17
  to APIv18 and restart `anvil-uplink`; copy `production_models.json`'s two run dirs to
  any host that runs the parser (already on Paperspace); then retire Parser14/APIv17.
+ **Done 2026-11-16** for Paperspace (switch + restart, see the entry above); retiring
+ Parser14 / APIv17 is still open.
 
 - **APIv15 raw-cell OCR fallback -- LANDED 2026-08-19 (commit `510d07f`; production has since moved to APIv17, see entry above)** --
   Production OCR advanced from `BreakerTableParserAPIv14` / `BreakerTableParser12`
@@ -2226,7 +2380,7 @@ This file tracks known bugs, limitations, and deferred work items for the projec
   for transparent swap-in. Not yet integrated into `uplink_server.py` (still
   imports `PageFilterV3`).
 
-- **uplink_server.py imports PageFilterV3** (still true as of `380a953`) -- V3 remains the production
+- **uplink_server.py imports PageFilterV3** (still true as of `4ba1701` on `Production_Test`) -- V3 remains the production
   heuristic page filter. V4 is an ML-based wrapper around
   `PageClassifierML` (MobileNetV2). V5 adds bookmark/index page skipping
   and is wired in `DevEnv/DevTestEnv.py`, but `uplink_server.py` has not

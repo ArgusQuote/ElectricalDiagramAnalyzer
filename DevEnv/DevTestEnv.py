@@ -15,14 +15,30 @@ from pathlib import Path
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(script_dir)
 if project_root not in sys.path:
-    sys.path.append(project_root)
+    sys.path.insert(0, project_root)
+
+# Match production thread caps and torch/OpenCV determinism before heavy imports.
+from DevEnv.harness_runtime import (
+    create_production_page_filter,
+    create_production_panel_finder,
+    get_production_default_overrides,
+    init_determinism,
+    merge_component_from_btp,
+    run_production_rules,
+)
+
+init_determinism()
 
 # ---------- IMPORTS ----------
 _PERF_IMPORT_START = time.perf_counter()
 
-from PageFilter.PageFilterV5 import PageFilter
+from PageFilter.PageFilterV3 import PageFilter
 from VisualDetectionToolLibrary.PanelSearchToolV27 import PanelBoardSearch
-from OcrLibrary.BreakerTableParserAPIv18 import BreakerTablePipeline, API_VERSION
+from OcrLibrary.BreakerTableParserAPIv18 import (
+    BreakerTablePipeline,
+    API_VERSION,
+    reset_name_deduper,
+)
 
 _PERF_IMPORT_TIME = time.perf_counter() - _PERF_IMPORT_START
 
@@ -350,200 +366,26 @@ def normalize_header_attrs(attrs: dict | None) -> dict:
 def build_component_summary(
     img_path: str,
     result: dict,
-    unnamed_counts: dict[str, int]
+    unnamed_counts: dict[str, int] | None = None,
 ) -> dict:
-    stages = result.get("results") or {}
-    hdr_res = stages.get("header") or {}
-    tbl_res = stages.get("parser") or {}
+    """Delegate to production uplink_server._merge_component_from_btp()."""
+    return ensure_json_safe(merge_component_from_btp(result, str(img_path)))
 
-    raw_name = str(
-        hdr_res.get("name") or ""
-    ).strip()
-
-    base_name = (
-        raw_name
-        if raw_name
-        else "(unnamed)"
-    )
-
-    unnamed_counts[base_name] = (
-        unnamed_counts.get(base_name, 0) + 1
-    )
-
-    occurrence = unnamed_counts[base_name]
-
-    if occurrence == 1:
-        final_name = base_name
-    else:
-        final_name = (
-            f"{base_name} ({occurrence})"
-        )
-
-    attrs = normalize_header_attrs(
-        hdr_res.get("attrs") or {}
-    )
-
-    panel_note = str(
-        hdr_res.get("panelNote") or ""
-    ).strip()
-
-    # --- Existing breakers from description column ---
-    existing_breaker_count = int(
-        tbl_res.get("existingBreakerCount") or 0
-    )
-
-    existing_breaker_note = str(
-        tbl_res.get("existingBreakerNote") or ""
-    ).strip()
-
-    if existing_breaker_note and existing_breaker_note not in panel_note:
-        panel_note = (
-            f"{panel_note} | {existing_breaker_note}"
-            if panel_note
-            else existing_breaker_note
-        )
-
-    special_header_type = hdr_res.get(
-        "specialHeaderType"
-    )
-
-    panel_status = str(
-        result.get("panelStatus") or ""
-    ).strip()
-
-    # -----------------------------------------
-    # Existing-panel metadata
-    # Mirror the production server behavior.
-    # This does NOT skip or alter the panel.
-    # -----------------------------------------
-    suspected_existing = bool(
-        hdr_res.get(
-            "suspectedExisting",
-            False,
-        )
-    )
-
-    existing_reason = str(
-        hdr_res.get(
-            "existingReason"
-        )
-        or ""
-    ).strip()
-
-    existing_detection = str(
-        hdr_res.get(
-            "existingDetection"
-        )
-        or ""
-    ).strip()
-
-    return {
-        "type": "panelboard",
-        "name": final_name,
-        "source": str(img_path),
-
-        "panelStatus": panel_status,
-        "panelNote": panel_note,
-
-        "hasExistingBreakers": bool(existing_breaker_count),
-        "existingBreakerCount": existing_breaker_count,
-        "existingBreakerNote": existing_breaker_note,
-
-        "specialHeaderType": (
-            ensure_json_safe(
-                special_header_type
-            )
-            if isinstance(
-                special_header_type,
-                dict,
-            )
-            else None
-        ),
-
-        # Existing-equipment metadata
-        "suspectedExisting": (
-            suspected_existing
-        ),
-        "existingReason": (
-            existing_reason
-        ),
-        "existingDetection": (
-            existing_detection
-        ),
-
-        "attrs": attrs,
-    }
 
 def build_default_ui_overrides() -> dict:
-    return {
-        "panelboards": {
-            "bussing_material": "ALUMINUM",
-            "allow_plug_on_breakers": True,
-            "rating_type": "FULLY_RATED",
-            "allow_feed_thru_lugs": True,
-            "default_trim_style": "FLUSH",
-            "enclosure": "NEMA1",
-            "allow_square_d_spd": True,
-        },
-        "transformers": {
-            "winding_material": "ALUMINUM",
-            "temperature_rating": 150,
-            "default_type": "3PHASESTANDARD",
-            "weathershield": False,
-            "mounting": "FLOOR",
-            "resin_enclosure": "3R",
-        },
-        "disconnects": {
-            "allow_littlefuse": True,
-            "default_switch_type": "GENERAL_DUTY",
-            "default_enclosure": "NEMA1",
-            "default_fusible": True,
-            "default_ground_required": True,
-            "default_solid_neutral": True,
-        },
-    }
+    return get_production_default_overrides()
 
 
 def build_rules_result_from_components(components: list[dict]) -> dict:
-    rules_result = {}
-
-    for component in components:
-        name = component["name"]
-        attrs = component["attrs"]
-
-        missing = []
-        if attrs.get("amperage") in (None, "", "NONE"):
-            missing.append("amperage")
-        if attrs.get("voltage") in (None, "", "NONE"):
-            missing.append("voltage")
-
-        spaces = attrs.get("spaces")
-        if spaces in (None, "", "NONE"):
-            missing.append("spaces")
-
-        if missing:
-            panel_note = str(component.get("panelNote") or "").strip()
-
-            if panel_note:
-                skipped_msg = panel_note
-            else:
-                skipped_msg = f"Missing required attributes: {', '.join(missing)}"
-
-            rules_result[name] = {
-                "Skipped": skipped_msg
-            }
-        else:
-            rules_result[name] = {
-                "ReadyForRules": True
-            }
-
+    """Run production _rules_safe_components() + active RulesEngine (RE8)."""
+    rules_result, _safe, _overrides, _engine = run_production_rules(components)
     return rules_result
 
 
 PERF.wrap(
     sys.modules[__name__],
     "build_rules_result_from_components",
-    "RULES_PLACEHOLDER",
+    "RULES_ENGINE",
     live=True
 )
 
@@ -567,21 +409,13 @@ def main():
     print(f"\n[JOB] job_id={job_id}")
     print(f"[JOB] job_dir={job_dir}")
 
-    # ---- 1) PageFilter ----
+    # Match production per-job panel-name deduplication.
+    reset_name_deduper()
+
+    # ---- 1) PageFilter (matches production PageFilterV3) ----
     print("\n[PageFilter] starting…")
-    FILTER = PageFilter(
-        output_dir=str(FILTER_OUT_DIR),
-        dpi=400,
-        longest_cap_px=9000,
-        proc_scale=0.5,
-        use_ocr=True,
-        ocr_gpu=True,
-        verbose=True,
-        debug=False,
-        rect_w_fr_range=(0.10, 0.55),
-        rect_h_fr_range=(0.10, 0.60),
-        min_rectangularity=0.70,
-        min_rect_count=2,
+    FILTER = create_production_page_filter(
+        FILTER_OUT_DIR, ocr_gpu=False, debug=False, verbose=True
     )
     kept_pages, dropped_pages, filtered_pdf, log_json = FILTER.readPdf(str(INPUT_PDF))
     print(f"[PageFilter] kept={len(kept_pages)} dropped={len(dropped_pages)} filtered_pdf={filtered_pdf}")
@@ -589,25 +423,9 @@ def main():
     pdf_for_finder = Path(filtered_pdf) if (filtered_pdf and len(kept_pages) > 0) else INPUT_PDF
     print(f"[PanelFinder] using PDF: {pdf_for_finder}")
 
-    # ---- 2) PanelBoardSearch ----
+    # ---- 2) PanelBoardSearch (matches production PanelSearchToolV27) ----
     print("\n[PanelFinder] starting…")
-    FINDER = PanelBoardSearch(
-        output_dir=str(FINDER_OUT_DIR),
-        dpi=400,
-        render_dpi=1400,
-        aa_level=8,
-        render_colorspace="gray",
-        min_void_area_fr=0.004,
-        min_void_w_px=90,
-        min_void_h_px=90,
-        max_void_area_fr=0.30,
-        void_w_fr_range=(0.20, 0.60),
-        void_h_fr_range=(0.15, 0.55),
-        min_whitespace_area_fr=0.01,
-        margin_shave_px=6,
-        pad=6,
-        verbose=True,
-    )
+    FINDER = create_production_panel_finder(FINDER_OUT_DIR, dpi=400, verbose=True)
     crops = FINDER.readPdf(str(pdf_for_finder))
     print(f"[PanelFinder] wrote {len(crops)} crop(s) to {FINDER_OUT_DIR}")
 

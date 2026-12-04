@@ -14,13 +14,32 @@ from pathlib import Path
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(script_dir)
 if project_root not in sys.path:
-    sys.path.append(project_root)
+    sys.path.insert(0, project_root)
+
+# Match production thread caps and torch/OpenCV determinism before heavy imports.
+from DevEnv.harness_runtime import (
+    create_production_page_filter,
+    create_production_panel_finder,
+    dedupe_pdfs_by_md5,
+    get_production_default_overrides,
+    init_determinism,
+    merge_component_from_btp,
+    run_production_rules,
+    stage_crops_for_run,
+)
+
+init_determinism()
 
 # ---------- IMPORTS ----------
-from PageFilter.PageFilterV5 import PageFilter
-from VisualDetectionToolLibrary.PanelSearchToolV26 import PanelBoardSearch
-from OcrLibrary.BreakerTableParserAPIv18 import BreakerTablePipeline, API_VERSION
-from OcrLibrary.BreakerTableParserAPIv17 import BreakerTablePipeline as BreakerTablePipeline17
+from OcrLibrary.BreakerTableParserAPIv18 import (
+    BreakerTablePipeline,
+    API_VERSION,
+    reset_name_deduper as reset_name_deduper_v18,
+)
+from OcrLibrary.BreakerTableParserAPIv17 import (
+    BreakerTablePipeline as BreakerTablePipeline17,
+    reset_name_deduper as reset_name_deduper_v17,
+)
 
 # ---------- IO PATHS (fixed typos: PdfOutput / PanelSearchOutput) ----------
 
@@ -41,6 +60,10 @@ SELECTED_JOBS = [
 ]
 
 FIRST_N_JOBS = 5
+
+# Skip exact byte-identical duplicate PDFs (e.g., D.pdf identical to B.pdf)
+# so summary counts do not double-count the same sheet.
+DEDUPE_IDENTICAL_PDFS = True
 
 # S1.pdf through S23.pdf are always excluded.
 # =======================================================
@@ -106,198 +129,23 @@ def normalize_header_attrs(attrs: dict | None) -> dict:
 def build_component_summary(
     img_path: str,
     result: dict,
-    unnamed_counts: dict[str, int]
+    unnamed_counts: dict[str, int] | None = None,
 ) -> dict:
-    stages = result.get("results") or {}
-    hdr_res = stages.get("header") or {}
-    tbl_res = stages.get("parser") or {}
-
-    raw_name = str(
-        hdr_res.get("name") or ""
-    ).strip()
-
-    base_name = (
-        raw_name
-        if raw_name
-        else "(unnamed)"
-    )
-
-    unnamed_counts[base_name] = (
-        unnamed_counts.get(base_name, 0) + 1
-    )
-
-    occurrence = unnamed_counts[base_name]
-
-    if occurrence == 1:
-        final_name = base_name
-    else:
-        final_name = (
-            f"{base_name} ({occurrence})"
-        )
-
-    attrs = normalize_header_attrs(
-        hdr_res.get("attrs") or {}
-    )
-
-    panel_note = str(
-        hdr_res.get("panelNote") or ""
-    ).strip()
-
-    # --- Existing breakers from description column ---
-    existing_breaker_count = int(
-        tbl_res.get("existingBreakerCount") or 0
-    )
-
-    existing_breaker_note = str(
-        tbl_res.get("existingBreakerNote") or ""
-    ).strip()
-
-    if existing_breaker_note and existing_breaker_note not in panel_note:
-        panel_note = (
-            f"{panel_note} | {existing_breaker_note}"
-            if panel_note
-            else existing_breaker_note
-        )
-
-    special_header_type = hdr_res.get(
-        "specialHeaderType"
-    )
-
-    panel_status = str(
-        result.get("panelStatus") or ""
-    ).strip()
-
-    # -----------------------------------------
-    # Existing-panel metadata
-    # Mirror the production server behavior.
-    # This does NOT skip or alter the panel.
-    # -----------------------------------------
-    suspected_existing = bool(
-        hdr_res.get(
-            "suspectedExisting",
-            False,
-        )
-    )
-
-    existing_reason = str(
-        hdr_res.get(
-            "existingReason"
-        )
-        or ""
-    ).strip()
-
-    existing_detection = str(
-        hdr_res.get(
-            "existingDetection"
-        )
-        or ""
-    ).strip()
-
-    return {
-        "type": "panelboard",
-        "name": final_name,
-        "source": str(img_path),
-
-        "panelStatus": panel_status,
-        "panelNote": panel_note,
-
-        "hasExistingBreakers": bool(existing_breaker_count),
-        "existingBreakerCount": existing_breaker_count,
-        "existingBreakerNote": existing_breaker_note,
-
-        "specialHeaderType": (
-            ensure_json_safe(
-                special_header_type
-            )
-            if isinstance(
-                special_header_type,
-                dict,
-            )
-            else None
-        ),
-
-        # Existing-equipment metadata
-        "suspectedExisting": (
-            suspected_existing
-        ),
-        "existingReason": (
-            existing_reason
-        ),
-        "existingDetection": (
-            existing_detection
-        ),
-
-        "attrs": attrs,
-    }
+    """Delegate to production uplink_server._merge_component_from_btp()."""
+    return ensure_json_safe(merge_component_from_btp(result, str(img_path)))
 
 def build_default_ui_overrides() -> dict:
-    return {
-        "panelboards": {
-            "bussing_material": "ALUMINUM",
-            "allow_plug_on_breakers": True,
-            "rating_type": "FULLY_RATED",
-            "allow_feed_thru_lugs": True,
-            "default_trim_style": "FLUSH",
-            "enclosure": "NEMA1",
-            "allow_square_d_spd": True,
-        },
-        "transformers": {
-            "winding_material": "ALUMINUM",
-            "temperature_rating": 150,
-            "default_type": "3PHASESTANDARD",
-            "weathershield": False,
-            "mounting": "FLOOR",
-            "resin_enclosure": "3R",
-        },
-        "disconnects": {
-            "allow_littlefuse": True,
-            "default_switch_type": "GENERAL_DUTY",
-            "default_enclosure": "NEMA1",
-            "default_fusible": True,
-            "default_ground_required": True,
-            "default_solid_neutral": True,
-        },
-    }
+    return get_production_default_overrides()
 
 
 def build_rules_result_from_components(components: list[dict]) -> dict:
-    rules_result = {}
-
-    for component in components:
-        name = component["name"]
-        attrs = component["attrs"]
-
-        missing = []
-        if attrs.get("amperage") in (None, "", "NONE"):
-            missing.append("amperage")
-        if attrs.get("voltage") in (None, "", "NONE"):
-            missing.append("voltage")
-
-        spaces = attrs.get("spaces")
-        if spaces in (None, "", "NONE"):
-            missing.append("spaces")
-
-        if missing:
-            panel_note = str(component.get("panelNote") or "").strip()
-
-            if panel_note:
-                skipped_msg = panel_note
-            else:
-                skipped_msg = f"Missing required attributes: {', '.join(missing)}"
-
-            rules_result[name] = {
-                "Skipped": skipped_msg
-            }
-        else:
-            rules_result[name] = {
-                "ReadyForRules": True
-            }
-
+    """Run production _rules_safe_components() + active RulesEngine (RE8)."""
+    rules_result, _safe, _overrides, _engine = run_production_rules(components)
     return rules_result
 
 
-def choose_test_pdfs():
-    """Select jobs, always excluding S1 through S23."""
+def select_test_pdfs_with_dedupe():
+    """Select jobs, excluding S1-S23 and optionally byte-identical duplicate PDFs."""
 
     all_pdfs = sorted(
         (
@@ -365,19 +213,42 @@ def choose_test_pdfs():
     if not selected:
         raise ValueError("No eligible PDFs selected")
 
+    skipped_duplicates = []
+    if DEDUPE_IDENTICAL_PDFS and len(selected) > 1:
+        selected, skipped_duplicates = dedupe_pdfs_by_md5(selected)
+        for dup in skipped_duplicates:
+            print(
+                f"[DEDUPE] skipping {dup['duplicate_name']} "
+                f"(byte-identical to {dup['duplicate_of_name']}, md5={dup['md5'][:10]})"
+            )
+
     print(
         f"[SELECTION] {len(selected)} jobs | "
-        "excluded S1-S23"
+        f"excluded S1-S23 | skipped_exact_duplicates={len(skipped_duplicates)}"
     )
 
+    return selected, skipped_duplicates
+
+
+def choose_test_pdfs():
+    """Return selected PDF paths (backwards-compatible wrapper)."""
+    selected, _skipped = select_test_pdfs_with_dedupe()
     return selected
 
 
 
-# Keys that describe the run rather than the panel: code version tags, and the
+# Keys that describe the run rather than the panel: code version tags, staged
+# debug image paths (v17 and v18 run on separate staged crop dirs), and the
 # cell-classifier model report only API 18 emits. They always differ between
 # API 17 and API 18, so comparing them would flag every panel.
-RUN_METADATA_KEYS = frozenset({"parserVersion", "apiVersion", "analyzerVersion", "cellClassifier"})
+RUN_METADATA_KEYS = frozenset({
+    "parserVersion",
+    "apiVersion",
+    "analyzerVersion",
+    "cellClassifier",
+    "debugImageRaw",
+    "debugImageOverlay",
+})
 
 
 def without_run_metadata(value):
@@ -656,7 +527,7 @@ def compare_parser_outputs(
     return record
 
 
-def write_comparison_reports(jobs, report_dir):
+def write_comparison_reports(jobs, report_dir, skipped_duplicates=None):
     """Save cumulative reports after each completed job."""
 
     report_dir.mkdir(parents=True, exist_ok=True)
@@ -898,6 +769,7 @@ def write_comparison_reports(jobs, report_dir):
         json.dump(
             {
                 "summary": summary,
+                "skipped_duplicates": list(skipped_duplicates or []),
                 "jobs": jobs,
             },
             f,
@@ -913,7 +785,7 @@ def run_all_jobs():
 
     global INPUT_PDF
 
-    pdfs = choose_test_pdfs()
+    pdfs, skipped_duplicates = select_test_pdfs_with_dedupe()
 
     comparison_dir = (
         SUMMARY_ROOT_DIR
@@ -970,7 +842,7 @@ def run_all_jobs():
         jobs.append(report)
 
         summary = write_comparison_reports(
-            jobs, comparison_dir
+            jobs, comparison_dir, skipped_duplicates=skipped_duplicates
         )
 
         print(
@@ -1027,22 +899,13 @@ def main():
     print(f"\n[JOB] job_id={job_id}")
     print(f"[JOB] job_dir={job_dir}")
 
-    # ---- 1) PageFilter ----
+    # Match production per-job panel-name deduplication for both APIs.
+    reset_name_deduper_v17()
+    reset_name_deduper_v18()
+
+    # ---- 1) PageFilter (matches production PageFilterV3) ----
     print("\n[PageFilter] starting…")
-    FILTER = PageFilter(
-        output_dir=str(filter_dir),
-        dpi=400,
-        longest_cap_px=9000,
-        proc_scale=0.5,
-        use_ocr=True,
-        ocr_gpu=True,
-        verbose=True,
-        debug=False,
-        rect_w_fr_range=(0.10, 0.55),
-        rect_h_fr_range=(0.10, 0.60),
-        min_rectangularity=0.70,
-        min_rect_count=2,
-    )
+    FILTER = create_production_page_filter(filter_dir, ocr_gpu=False, debug=False, verbose=True)
     filter_start = time.perf_counter()
     kept_pages, dropped_pages, filtered_pdf, log_json = FILTER.readPdf(str(INPUT_PDF))
     filter_elapsed = time.perf_counter() - filter_start
@@ -1051,30 +914,20 @@ def main():
     pdf_for_finder = Path(filtered_pdf) if (filtered_pdf and len(kept_pages) > 0) else INPUT_PDF
     print(f"[PanelFinder] using PDF: {pdf_for_finder}")
 
-    # ---- 2) PanelBoardSearch ----
+    # ---- 2) PanelBoardSearch (matches production PanelSearchToolV27) ----
     print("\n[PanelFinder] starting…")
-    FINDER = PanelBoardSearch(
-        output_dir=str(finder_dir),
-        dpi=400,
-        render_dpi=1400,
-        aa_level=8,
-        render_colorspace="gray",
-        min_void_area_fr=0.004,
-        min_void_w_px=90,
-        min_void_h_px=90,
-        max_void_area_fr=0.30,
-        void_w_fr_range=(0.20, 0.60),
-        void_h_fr_range=(0.15, 0.55),
-        min_whitespace_area_fr=0.01,
-        margin_shave_px=6,
-        pad=6,
-        verbose=True,
-    )
+    FINDER = create_production_panel_finder(finder_dir, dpi=400, verbose=True)
     finder_start = time.perf_counter()
     crops = FINDER.readPdf(str(pdf_for_finder))
     finder_elapsed = time.perf_counter() - finder_start
     print(f"[PanelFinder] wrote {len(crops)} crop(s) to {finder_dir}")
 
+    # Stage crops into separate directories so API17 and API18 write their
+    # review_overlays/ and debug/ outputs without overwriting each other.
+    api17_crops_dir = finder_dir / "api17_crops"
+    api18_crops_dir = finder_dir / "api18_crops"
+    api17_crops = stage_crops_for_run(crops, api17_crops_dir)
+    api18_crops = stage_crops_for_run(crops, api18_crops_dir)
 
     # ---- 3) API 17 ----
     print("\n[API17] starting…", flush=True)
@@ -1086,7 +939,7 @@ def main():
     api17_results = []
     api17_errors = []
 
-    for img_path in crops:
+    for img_path in api17_crops:
         try:
             api17_results.append(
                 pipe17.run(img_path)
@@ -1134,6 +987,7 @@ def main():
     total_tbl_breakers = 0
 
     for crop_index, img_path in enumerate(crops):
+        api18_img_path = api18_crops[crop_index]
         print(f"\n\n=========================")
         print(f"Analyzing crop: {img_path}")
         print(f"=========================")
@@ -1141,7 +995,7 @@ def main():
 
 
         try:
-            result = pipe.run(img_path)
+            result = pipe.run(api18_img_path)
 
         except Exception as exc:
             error_text = f"API18 {type(exc).__name__}: {exc}"
@@ -1365,6 +1219,8 @@ def main():
             "filtered_pdf": str(filtered_pdf) if filtered_pdf else "",
             "pagefilter_log_json": str(log_json) if log_json else "",
             "api_version": API_VERSION,
+            "api17_crops_dir": str(api17_crops_dir),
+            "api18_crops_dir": str(api18_crops_dir),
             "header_breakers_total": total_hdr_breakers,
             "table_breakers_total": total_tbl_breakers,
         },

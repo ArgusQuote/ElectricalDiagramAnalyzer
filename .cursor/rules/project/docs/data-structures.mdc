@@ -10,10 +10,10 @@ This project uses plain Python dicts (not ORM entities or dataclasses) as its pr
 ## Pipeline Payloads
 
 ### BreakerTablePipeline Output
-- **Location**: Returned by `OcrLibrary/BreakerTableParserAPIv17.BreakerTablePipeline.run()` (production; APIv18 has the same shape)
+- **Location**: Returned by `OcrLibrary/BreakerTableParserAPIv18.BreakerTablePipeline.run()` (production; APIv17 has the same shape)
 - **Used by**: `_merge_component_from_btp()` in uplink_server.py
 - **Fields**:
-  - `apiVersion` -- str, pipeline API version (currently `"API_17"` in production)
+  - `apiVersion` -- str, pipeline API version (currently `"API_18"` in production)
   - `origin` -- str, source image path
   - `panelStatus` -- None if OK, str error message otherwise
   - `stages` -- dict of stage metadata (analyzer, parser, header)
@@ -40,9 +40,9 @@ This project uses plain Python dicts (not ORM entities or dataclasses) as its pr
   - `existingDetection` -- str (V12), which detection rule fired
 
 ### Table Parser Output (results.parser)
-- **Location**: Returned by `OcrLibrary/BreakerTableParser14.BreakerTableParser.parse_from_analyzer()` (production; Parser15 has the same shape)
+- **Location**: Returned by `OcrLibrary/BreakerTableParser15.BreakerTableParser.parse_from_analyzer()` (production; Parser14 has the same shape minus `cellClassifier`)
 - **Fields**:
-  - `parserVersion` -- str (`"BreakerParser14"` in production, `"BreakerParser15"` under APIv18)
+  - `parserVersion` -- str (`"BreakerParser15"` in production via APIv18, `"BreakerParser14"` under APIv17)
   - `name` -- str
   - `spaces` -- int or None, number of panel spaces
   - `detected_breakers` -- list of breaker dicts: `{amperage, count, poles, ...}`. Description analysis can add `specialFeatures` (`"GFI"`), `suspectedExisting`, `existingDetection` (`"description_marker"`), `existingReason`, `descriptionReview`; circuit-position confirmation adds display-only circuit numbers.
@@ -73,7 +73,7 @@ This project uses plain Python dicts (not ORM entities or dataclasses) as its pr
 ## Component Dict (OCR to RulesEngine)
 
 - **Location**: Built by `_merge_component_from_btp()` in `uplink_server.py`
-- **Used by**: `RulesEngine7.process_job()`
+- **Used by**: `RulesEngine8.process_job()`
 - **Fields**:
   - `type` -- str, always "panelboard"
   - `name` -- str, panel name from header parser
@@ -93,14 +93,14 @@ This project uses plain Python dicts (not ORM entities or dataclasses) as its pr
 
 ## RulesEngine Payload
 
-- **Location**: Built in `_process_job()`, consumed by `RulesEngine7.process_job()`
+- **Location**: Built in `_process_job()`, consumed by `RulesEngine8.process_job()`
 - **Structure**: `{"defaults": {...}, "items": [component_dict, ...]}`
   - `defaults` -- dict from `_DEFAULT_OVERRIDES` or `ui_overrides`
   - `items` -- list of component dicts (one per detected panel)
 - **Returns**: dict keyed by component name, each value containing part number selections, BOM items, and optional error/skip info
 - **Sanitization before rules (added 2026-07-03, merge `04a2361`)**: the
   `items` are always passed through `_rules_safe_components()` before being
-  handed to `RulesEngine7.process_job()`. This runs on all three rules
+  handed to `RulesEngine8.process_job()`. This runs on all three rules
   entry points -- `_process_job()`, `vm_rerun_rules_with_panel_edit()`, and
   `vm_rerun_rules_with_global_defaults()`. It produces a RulesEngine-only
   copy (the saved `result.json` components still keep the raw/editable
@@ -177,7 +177,7 @@ specs_<id>/
   - `saved_pdf` -- str, path to saved PDF
   - `image_count` -- int, number of panel PNGs processed
   - `components` -- list of component dicts
-  - `rules_result` -- dict from RulesEngine7
+  - `rules_result` -- dict from RulesEngine8
   - `ui_overrides` -- dict, effective overrides used
   - `cycle_time_ms` -- int, total processing time in ms
   - `cycle_time_str` -- str, human-readable cycle time
@@ -210,7 +210,7 @@ specs_<id>/
 | `STALE_QUEUED_REQUEUE_SEC` | uplink_server.py (env) | 120 |
 | `RECOVERY_MAX_REQUEUE_ATTEMPTS` | uplink_server.py (env) | 3 |
 
-Amperage bounds (15-1200) are hardcoded in `_count_would_skip_breakers`. Voltage sets and snap maps are defined within RulesEngine7 and PartNumberBuilder.
+Amperage bounds (15-1200) are hardcoded in `_count_would_skip_breakers`. Voltage sets and snap maps are defined within RulesEngine8 and PartNumberBuilder2 (RulesEngine7 / PartNumberBuilder for the retained versions).
 
 Specs retention constants (in `uplink_server.py`): `EXCLUDED_JOB_RETENTION_HOURS` (default 24) and `EXCLUDED_SPECS_ARTIFACT_RETENTION_MINUTES` (env-overridable, default 10).
 
@@ -290,7 +290,7 @@ BreakerTablePipeline.run() → dict  (results with analyzer/header/parser)
 _merge_component_from_btp() → component dict  (type, name, attrs, notes)
     │
     ▼  (all components collected)
-RulesEngine7.process_job({"defaults": ..., "items": [...]}) → dict  (part numbers per component)
+RulesEngine8.process_job({"defaults": ..., "items": [...]}) → dict  (part numbers per component)
     │
     ▼
 result.json + status.json written to ~/jobs/groups/<group>/users/<owner>/<job_id>/

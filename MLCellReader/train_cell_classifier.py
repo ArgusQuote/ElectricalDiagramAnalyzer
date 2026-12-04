@@ -21,6 +21,7 @@ It only proves the plumbing runs; its scores mean nothing.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import random
@@ -28,7 +29,7 @@ import sys
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -55,6 +56,169 @@ from MLCellReader.cell_data import (  # noqa: E402
 
 CONFIDENCE_THRESHOLDS = (0.5, 0.8, 0.9, 0.95, 0.99)
 
+# Content-based PDF deduplication thresholds for train/val and k-fold splits.
+# Two PDFs with different file hashes (e.g. a single-page extract or marked-up
+# revision of the same drawing) are grouped into one atomic split unit when
+# they share enough identical cell crops or identical (role, row, box) layouts.
+DUPLICATE_MIN_SHARED_CROP_HASHES = 5
+DUPLICATE_MIN_CROP_HASH_OVERLAP_FR = 0.10
+DUPLICATE_MIN_SHARED_BOXES = 10
+DUPLICATE_MIN_BOX_OVERLAP_FR = 0.15
+
+
+def _infer_manifest_for_samples(samples: List[dict]) -> Tuple[Optional[Path], Dict[str, dict]]:
+    """Locate manifest.jsonl from sample image paths when caller did not pass it."""
+    for sample in samples:
+        img = sample.get("image")
+        if not img:
+            continue
+        candidate_root = Path(img).resolve().parent.parent
+        if (candidate_root / "manifest.jsonl").is_file():
+            return candidate_root, load_manifest(candidate_root)
+    return None, {}
+
+
+def build_pdf_content_groups(
+    samples: List[dict],
+    manifest: Optional[Dict[str, dict]] = None,
+    root: Optional[Path] = None,
+) -> Tuple[Dict[str, str], List[dict]]:
+    """
+    Group source_pdf IDs that represent the same underlying drawing so copies,
+    page extracts, or marked-up revisions can never straddle train and val.
+
+    Returns ``(pdf_to_group_id, merged_group_reports)`` where ``pdf_to_group_id``
+    maps every ``source_pdf`` in ``samples`` to its canonical group key, and
+    ``merged_group_reports`` describes every multi-PDF group that was merged.
+    """
+    active_pdfs = sorted({s["source_pdf"] for s in samples})
+    if len(active_pdfs) < 2:
+        return {p: p for p in active_pdfs}, []
+
+    if manifest is None:
+        inferred_root, manifest = _infer_manifest_for_samples(samples)
+        if root is None:
+            root = inferred_root
+
+    active_set = set(active_pdfs)
+    parent: Dict[str, str] = {p: p for p in active_pdfs}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: str, b: str) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            # Keep lexicographically smallest ID as canonical root for determinism.
+            if ra < rb:
+                parent[rb] = ra
+            else:
+                parent[ra] = rb
+
+    pdf_names: Dict[str, str] = {}
+    pdf_crop_counts: Counter = Counter()
+    pdf_box_counts: Counter = Counter()
+    by_crop_hash: Dict[str, set] = defaultdict(set)
+    by_box_key: Dict[tuple, set] = defaultdict(set)
+
+    # Prefer full manifest records for active PDFs so poles and amps splits see
+    # identical drawing-level overlap; fall back to sample crop paths if absent.
+    if manifest:
+        for rec in manifest.values():
+            pdf = rec.get("source_pdf_md5") or rec.get("source_pdf", "")
+            if pdf not in active_set:
+                continue
+            if rec.get("source_pdf"):
+                pdf_names[pdf] = Path(rec["source_pdf"]).name
+            box = rec.get("box_page")
+            if box:
+                by_box_key[(rec.get("role"), rec.get("row_index"), tuple(box))].add(pdf)
+                pdf_box_counts[pdf] += 1
+            if root is not None and rec.get("image"):
+                crop_path = root / rec["image"]
+                if crop_path.is_file():
+                    digest = hashlib.md5(crop_path.read_bytes()).hexdigest()
+                    by_crop_hash[digest].add(pdf)
+                    pdf_crop_counts[pdf] += 1
+    else:
+        for sample in samples:
+            pdf = sample["source_pdf"]
+            crop_path = Path(sample["image"])
+            if crop_path.is_file():
+                digest = hashlib.md5(crop_path.read_bytes()).hexdigest()
+                by_crop_hash[digest].add(pdf)
+                pdf_crop_counts[pdf] += 1
+
+    hash_pair_counts: Counter = Counter()
+    for pdfs_with_hash in by_crop_hash.values():
+        if len(pdfs_with_hash) > 1:
+            ordered = sorted(pdfs_with_hash)
+            for i in range(len(ordered)):
+                for j in range(i + 1, len(ordered)):
+                    hash_pair_counts[(ordered[i], ordered[j])] += 1
+
+    box_pair_counts: Counter = Counter()
+    for pdfs_with_box in by_box_key.values():
+        if len(pdfs_with_box) > 1:
+            ordered = sorted(pdfs_with_box)
+            for i in range(len(ordered)):
+                for j in range(i + 1, len(ordered)):
+                    box_pair_counts[(ordered[i], ordered[j])] += 1
+
+    pair_reasons: Dict[Tuple[str, str], List[str]] = defaultdict(list)
+    all_pairs = sorted(set(hash_pair_counts) | set(box_pair_counts))
+    for pair in all_pairs:
+        a, b = pair
+        shared_hashes = hash_pair_counts.get(pair, 0)
+        min_crops = min(pdf_crop_counts[a], pdf_crop_counts[b]) or 1
+        hash_fr = shared_hashes / min_crops
+        if (
+            shared_hashes >= DUPLICATE_MIN_SHARED_CROP_HASHES
+            or (shared_hashes >= 2 and hash_fr >= DUPLICATE_MIN_CROP_HASH_OVERLAP_FR)
+        ):
+            union(a, b)
+            pair_reasons[pair].append(f"shared_crops={shared_hashes} ({hash_fr:.2%})")
+
+        shared_boxes = box_pair_counts.get(pair, 0)
+        min_boxes = min(pdf_box_counts[a], pdf_box_counts[b]) or 1
+        box_fr = shared_boxes / min_boxes
+        if (
+            shared_boxes >= DUPLICATE_MIN_SHARED_BOXES
+            and box_fr >= DUPLICATE_MIN_BOX_OVERLAP_FR
+        ):
+            union(a, b)
+            pair_reasons[pair].append(f"shared_boxes={shared_boxes} ({box_fr:.2%})")
+
+    pdf_to_group = {p: find(p) for p in active_pdfs}
+
+    grouped_members: Dict[str, List[str]] = defaultdict(list)
+    for pdf, grp in pdf_to_group.items():
+        grouped_members[grp].append(pdf)
+
+    merged_reports = []
+    for grp, members in sorted(grouped_members.items()):
+        if len(members) < 2:
+            continue
+        reasons = []
+        for i in range(len(members)):
+            for j in range(i + 1, len(members)):
+                pair = (members[i], members[j])
+                if pair in pair_reasons:
+                    reasons.append(f"{pdf_names.get(members[i], members[i][:10])}"
+                                   f"<->{pdf_names.get(members[j], members[j][:10])}: "
+                                   + ", ".join(pair_reasons[pair]))
+        merged_reports.append({
+            "group_id": grp,
+            "pdfs": members,
+            "names": [pdf_names.get(m, m[:10]) for m in members],
+            "reasons": reasons,
+        })
+
+    return pdf_to_group, merged_reports
+
 
 # ---------------------------------------------------------------- data
 
@@ -80,57 +244,81 @@ def weak_label_samples(root: Path, target: str) -> List[dict]:
     return samples
 
 
-def split_by_pdf(samples: List[dict], val_fraction: float, seed: int) -> Tuple[List[dict], List[dict]]:
-    """Hold out whole PDFs until at least val_fraction of the samples are in validation."""
-    by_pdf: Dict[str, List[dict]] = defaultdict(list)
-    for sample in samples:
-        by_pdf[sample["source_pdf"]].append(sample)
+def split_by_pdf(
+    samples: List[dict],
+    val_fraction: float,
+    seed: int,
+    *,
+    manifest: Optional[Dict[str, dict]] = None,
+    root: Optional[Path] = None,
+) -> Tuple[List[dict], List[dict]]:
+    """Hold out whole PDF content-groups until at least val_fraction of samples are in validation."""
+    pdf_to_group, merged = build_pdf_content_groups(samples, manifest=manifest, root=root)
+    for info in merged:
+        print(f"[train] grouped duplicate PDFs together: {info['names']} ({'; '.join(info['reasons'])})")
 
-    pdfs = sorted(by_pdf)
-    if len(pdfs) < 2:
-        print("[train] WARNING: only one source PDF; falling back to a random row split "
+    by_group: Dict[str, List[dict]] = defaultdict(list)
+    for sample in samples:
+        by_group[pdf_to_group[sample["source_pdf"]]].append(sample)
+
+    groups = sorted(by_group)
+    if len(groups) < 2:
+        print("[train] WARNING: only one unique source PDF group; falling back to a random row split "
               "(validation score will be optimistic)")
         shuffled = samples[:]
         random.Random(seed).shuffle(shuffled)
         cut = max(1, int(len(shuffled) * val_fraction))
         return shuffled[cut:], shuffled[:cut]
 
-    random.Random(seed).shuffle(pdfs)
+    random.Random(seed).shuffle(groups)
     target_val = val_fraction * len(samples)
-    val_pdfs, val_count = set(), 0
-    for pdf in pdfs:
-        if val_count >= target_val or len(val_pdfs) == len(pdfs) - 1:
+    val_groups, val_count = set(), 0
+    for grp in groups:
+        if val_count >= target_val or len(val_groups) == len(groups) - 1:
             break
-        val_pdfs.add(pdf)
-        val_count += len(by_pdf[pdf])
+        val_groups.add(grp)
+        val_count += len(by_group[grp])
 
-    train = [s for s in samples if s["source_pdf"] not in val_pdfs]
-    val = [s for s in samples if s["source_pdf"] in val_pdfs]
+    train = [s for s in samples if pdf_to_group[s["source_pdf"]] not in val_groups]
+    val = [s for s in samples if pdf_to_group[s["source_pdf"]] in val_groups]
     return train, val
 
 
-def split_by_pdf_fold(samples: List[dict], folds: int, fold: int) -> Tuple[List[dict], List[dict]]:
+def split_by_pdf_fold(
+    samples: List[dict],
+    folds: int,
+    fold: int,
+    *,
+    manifest: Optional[Dict[str, dict]] = None,
+    root: Optional[Path] = None,
+) -> Tuple[List[dict], List[dict]]:
     """
-    K-fold split over whole PDFs, so every PDF is held out exactly once across the K runs.
+    K-fold split over whole PDF content-groups, so every drawing (including any
+    byte-copied, page-extracted, or marked-up duplicate PDFs) is held out
+    atomically in exactly one fold across the K runs.
 
-    PDFs are assigned largest-first to the currently smallest fold, which keeps the
-    folds close in size even though one drawing can hold a large share of the cells.
+    Groups are assigned largest-first to the currently smallest fold, which keeps
+    the folds close in size even though one drawing can hold a large share of cells.
     """
-    by_pdf: Dict[str, List[dict]] = defaultdict(list)
+    pdf_to_group, merged = build_pdf_content_groups(samples, manifest=manifest, root=root)
+    for info in merged:
+        print(f"[train] grouped duplicate PDFs together: {info['names']} ({'; '.join(info['reasons'])})")
+
+    by_group: Dict[str, List[dict]] = defaultdict(list)
     for sample in samples:
-        by_pdf[sample["source_pdf"]].append(sample)
-    if len(by_pdf) < folds:
-        raise ValueError(f"Only {len(by_pdf)} source PDFs; cannot make {folds} folds")
+        by_group[pdf_to_group[sample["source_pdf"]]].append(sample)
+    if len(by_group) < folds:
+        raise ValueError(f"Only {len(by_group)} unique source PDF groups; cannot make {folds} folds")
 
     fold_sizes = [0] * folds
     fold_of: Dict[str, int] = {}
-    for pdf in sorted(by_pdf, key=lambda p: (-len(by_pdf[p]), p)):
+    for grp in sorted(by_group, key=lambda g: (-len(by_group[g]), g)):
         smallest = min(range(folds), key=lambda i: (fold_sizes[i], i))
-        fold_of[pdf] = smallest
-        fold_sizes[smallest] += len(by_pdf[pdf])
+        fold_of[grp] = smallest
+        fold_sizes[smallest] += len(by_group[grp])
 
-    train = [s for s in samples if fold_of[s["source_pdf"]] != fold]
-    val = [s for s in samples if fold_of[s["source_pdf"]] == fold]
+    train = [s for s in samples if fold_of[pdf_to_group[s["source_pdf"]]] != fold]
+    val = [s for s in samples if fold_of[pdf_to_group[s["source_pdf"]]] == fold]
     return train, val
 
 
@@ -418,15 +606,18 @@ def main() -> int:
     if args.no_holdout and args.folds is not None:
         print("[train] --no-holdout cannot be combined with --folds")
         return 2
+    manifest = load_manifest(root)
+    _, merged_pdf_groups = build_pdf_content_groups(samples, manifest=manifest, root=root)
+
     if args.folds is not None:
         if not 0 <= args.fold < args.folds:
             print(f"[train] --fold must be in 0..{args.folds - 1}")
             return 2
-        train, val = split_by_pdf_fold(samples, args.folds, args.fold)
+        train, val = split_by_pdf_fold(samples, args.folds, args.fold, manifest=manifest, root=root)
     elif args.no_holdout:
         train, val = samples, []
     else:
-        train, val = split_by_pdf(samples, args.val_fraction, args.seed)
+        train, val = split_by_pdf(samples, args.val_fraction, args.seed, manifest=manifest, root=root)
     print(f"[train] train={len(train)}  val={len(val)}  "
           f"val PDFs={sorted({s['source_pdf'][:10] for s in val})}")
 
@@ -459,6 +650,7 @@ def main() -> int:
         "train_samples": len(train),
         "val_samples": len(val),
         "val_pdfs": sorted({s["source_pdf"] for s in val}),
+        "merged_pdf_groups": merged_pdf_groups,
         "args": {k: str(v) for k, v in vars(args).items()},
         "train_seconds": round(time.perf_counter() - start, 1),
     }
