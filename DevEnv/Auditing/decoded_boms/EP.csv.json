@@ -1,0 +1,119 @@
+{
+    "equipment": {
+        "A": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOC24US",
+                "decode_status": "verified",
+                "type": "trim",
+                "panel_family": "QO",
+                "cover_spaces": 24,
+                "nema": "1",
+                "mounting": "surface",
+                "raw_part_number": "QOC24US",
+                "quantity": 1,
+                "source_row": 2
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO124M100P",
+                "decode_status": "verified",
+                "type": "load_center",
+                "family": "QO",
+                "phase": 1,
+                "pole_spaces": 24,
+                "max_circuits": 34,
+                "max_tandem_breakers": 10,
+                "mains_amps": 100,
+                "bus_amps": 125,
+                "bus_material": "copper",
+                "interior_main_type": "MCB",
+                "includes_main_breaker": true,
+                "includes_enclosure": true,
+                "includes_trim": false,
+                "includes_ground_bar": false,
+                "plug_on_neutral": true,
+                "convertible_mains": true,
+                "qwik_grip": false,
+                "feed_through_lugs": false,
+                "value_pack": false,
+                "nema": "1",
+                "main_breaker_amps": 100,
+                "wires": 3,
+                "nominal_voltage": "120/240",
+                "catalog_sccr_ka": 22,
+                "compatible_covers": [
+                    "QOC24UF",
+                    "QOC24US"
+                ],
+                "raw_part_number": "QO124M100P",
+                "quantity": 1,
+                "source_row": 3
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO120VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO120VH",
+                "quantity": 15,
+                "source_row": 4
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO130VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 30,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO130VH",
+                "quantity": 1,
+                "source_row": 5
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO220VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO220VH",
+                "quantity": 2,
+                "source_row": 6
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOFP",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "QO",
+                "units_per_kit": 1,
+                "pole_spaces_per_unit": 1,
+                "raw_part_number": "QOFP",
+                "quantity": 4,
+                "source_row": 7
+            }
+        ]
+    },
+    "unassigned": []
+}
