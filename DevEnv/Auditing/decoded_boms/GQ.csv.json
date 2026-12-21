@@ -1,0 +1,1163 @@
+{
+    "equipment": {
+        "LA": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH80BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 80,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH80BE",
+                "quantity": 1,
+                "source_row": 2
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC80VS",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 80,
+                "mounting": "surface",
+                "vented": true,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC80VS",
+                "quantity": 1,
+                "source_row": 3
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ472L4",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 72,
+                "bus_amps": 400,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ472L4",
+                "quantity": 1,
+                "source_row": 4
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "LGL36400U31X",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "L",
+                "poles": 3,
+                "amps": 400,
+                "termination": "lug",
+                "mounting_space_in": null,
+                "trip_type": "electronic",
+                "trip_suffix": "U31X",
+                "trip_setting_amps": null,
+                "interrupting_ka_by_voltage": {
+                    "240": 65,
+                    "480": 35,
+                    "600": 18
+                },
+                "raw_part_number": "LGL36400U31X",
+                "quantity": 1,
+                "source_row": 5
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQMB6PPL",
+                "decode_status": "verified",
+                "type": "breaker_adapter_kit",
+                "panel_family": "NQ",
+                "compatible_bus_amps": [
+                    400,
+                    600
+                ],
+                "breaker_frames": [
+                    "L"
+                ],
+                "possible_roles": [
+                    "main_breaker",
+                    "subfeed_breaker"
+                ],
+                "raw_part_number": "NQMB6PPL",
+                "quantity": 1,
+                "source_row": 6
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO120",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QO120",
+                "quantity": 41,
+                "source_row": 7
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO120GFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "120": 10
+                },
+                "raw_part_number": "QO120GFI",
+                "quantity": 13,
+                "source_row": 8
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO230",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 30,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QO230",
+                "quantity": 3,
+                "source_row": 9
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 1,
+                "source_row": 10
+            }
+        ],
+        "LA (2)": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH62BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 62,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH62BE",
+                "quantity": 1,
+                "source_row": 11
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC62VS",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 62,
+                "mounting": "surface",
+                "vented": true,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC62VS",
+                "quantity": 1,
+                "source_row": 12
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ472L4",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 72,
+                "bus_amps": 400,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ472L4",
+                "quantity": 1,
+                "source_row": 13
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO120",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QO120",
+                "quantity": 25,
+                "source_row": 14
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO120GFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "120": 10
+                },
+                "raw_part_number": "QO120GFI",
+                "quantity": 4,
+                "source_row": 15
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO220",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 20,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QO220",
+                "quantity": 2,
+                "source_row": 16
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO230",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 30,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QO230",
+                "quantity": 3,
+                "source_row": 17
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO240GFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 40,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QO240GFI",
+                "quantity": 1,
+                "source_row": 18
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO320",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 3,
+                "amps": 20,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "240": 10
+                },
+                "raw_part_number": "QO320",
+                "quantity": 1,
+                "source_row": 19
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO330GFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 3,
+                "amps": 30,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "208Y/120": 10
+                },
+                "raw_part_number": "QO330GFI",
+                "quantity": 4,
+                "source_row": 20
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 2,
+                "source_row": 21
+            }
+        ],
+        "HA": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "HCW68TS",
+                "decode_status": "verified",
+                "type": "trim",
+                "panel_family": "I-LINE",
+                "compatible_series": [
+                    "HCP"
+                ],
+                "nema": "1",
+                "nominal_height_in": 68,
+                "mounting": "surface",
+                "includes_door": false,
+                "compatible_boxes": [
+                    "HC4268DB"
+                ],
+                "raw_part_number": "HCW68TS",
+                "quantity": 1,
+                "source_row": 22
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HC4268DB",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "panel_family": "I-LINE",
+                "compatible_series": [
+                    "HCP"
+                ],
+                "nema": "1",
+                "width_in": 42,
+                "height_in": 68,
+                "depth_in": 9.5,
+                "includes_trim": false,
+                "raw_part_number": "HC4268DB",
+                "quantity": 1,
+                "source_row": 23
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HCP32688",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "I-LINE",
+                "series": "HCP",
+                "bus_amps": 800,
+                "bus_material": "copper",
+                "breaker_space_in": 63,
+                "main_poles": 3,
+                "max_ac_voltage": "600",
+                "interior_main_type": "MLO",
+                "includes_neutral": false,
+                "includes_main_breaker": false,
+                "standard_box": "HC4268DB",
+                "compatible_boxes": [
+                    "HC4268DB",
+                    "HC4268WP"
+                ],
+                "raw_part_number": "HCP32688",
+                "quantity": 1,
+                "source_row": 24
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "PK32DGTA",
+                "decode_status": "verified",
+                "type": "ground_bar",
+                "panel_family": "I-LINE",
+                "material": "aluminum",
+                "compatible_series": [
+                    "HCJ",
+                    "HCP",
+                    "HCP-SU",
+                    "HCR-U",
+                    "I-LINE-COMBO"
+                ],
+                "raw_part_number": "PK32DGTA",
+                "quantity": 1,
+                "source_row": 25
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HJA36060U31X",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "H",
+                "poles": 3,
+                "amps": 60,
+                "termination": "iline",
+                "mounting_space_in": 4.5,
+                "trip_type": "electronic",
+                "trip_suffix": "U31X",
+                "trip_setting_amps": null,
+                "interrupting_ka_by_voltage": {
+                    "240": 100,
+                    "480": 65,
+                    "600": 25
+                },
+                "raw_part_number": "HJA36060U31X",
+                "quantity": 5,
+                "source_row": 26
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "JJA36250U31X",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "J",
+                "poles": 3,
+                "amps": 250,
+                "termination": "iline",
+                "mounting_space_in": 4.5,
+                "trip_type": "electronic",
+                "trip_suffix": "U31X",
+                "trip_setting_amps": null,
+                "interrupting_ka_by_voltage": {
+                    "240": 100,
+                    "480": 65,
+                    "600": 25
+                },
+                "raw_part_number": "JJA36250U31X",
+                "quantity": 1,
+                "source_row": 27
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "LJ36400U31X",
+                "decode_status": "pattern_only",
+                "type": "molded_case_breaker",
+                "frame": "L",
+                "poles": 3,
+                "amps": 400,
+                "candidate_part_number": "LJA36400U31X",
+                "catalog_issue": "I-Line termination code A appears to be missing.",
+                "raw_part_number": "LJ36400U31X",
+                "quantity": 1,
+                "source_row": 28
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HLN1BL",
+                "decode_status": "verified",
+                "type": "blank_extension",
+                "panel_family": "I-LINE",
+                "side": "narrow",
+                "coverage_in": 1.5,
+                "units_per_kit": 3,
+                "electronic_trip_access": false,
+                "compatible_breaker_frames": null,
+                "raw_part_number": "HLN1BL",
+                "quantity": 5,
+                "source_row": 29
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HLW1BL",
+                "decode_status": "verified",
+                "type": "blank_extension",
+                "panel_family": "I-LINE",
+                "side": "wide",
+                "coverage_in": 1.5,
+                "units_per_kit": 3,
+                "electronic_trip_access": false,
+                "compatible_breaker_frames": null,
+                "raw_part_number": "HLW1BL",
+                "quantity": 10,
+                "source_row": 30
+            }
+        ],
+        "LM": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH32BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 32,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH32BE",
+                "quantity": 1,
+                "source_row": 31
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC32S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 32,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC32S",
+                "quantity": 1,
+                "source_row": 32
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ430L1",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 30,
+                "bus_amps": 100,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ430L1",
+                "quantity": 1,
+                "source_row": 33
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO115VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 15,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO115VH",
+                "quantity": 1,
+                "source_row": 34
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO130VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 30,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO130VH",
+                "quantity": 1,
+                "source_row": 35
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO140VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 40,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO140VH",
+                "quantity": 4,
+                "source_row": 36
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO220VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO220VH",
+                "quantity": 1,
+                "source_row": 37
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO330VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 3,
+                "amps": 30,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "240": 22
+                },
+                "raw_part_number": "QO330VH",
+                "quantity": 2,
+                "source_row": 38
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 2,
+                "source_row": 39
+            }
+        ],
+        "LLKM": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "HCW86TS",
+                "decode_status": "verified",
+                "type": "trim",
+                "panel_family": "I-LINE",
+                "compatible_series": [
+                    "HCP"
+                ],
+                "nema": "1",
+                "nominal_height_in": 86,
+                "mounting": "surface",
+                "includes_door": false,
+                "compatible_boxes": [
+                    "HC4286DB"
+                ],
+                "raw_part_number": "HCW86TS",
+                "quantity": 1,
+                "source_row": 40
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HC4268DB",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "panel_family": "I-LINE",
+                "compatible_series": [
+                    "HCP"
+                ],
+                "nema": "1",
+                "width_in": 42,
+                "height_in": 68,
+                "depth_in": 9.5,
+                "includes_trim": false,
+                "raw_part_number": "HC4268DB",
+                "quantity": 1,
+                "source_row": 41
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HCP36866M",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "I-LINE",
+                "series": "HCP",
+                "bus_amps": 600,
+                "bus_material": "aluminum",
+                "breaker_space_in": 72,
+                "main_poles": 3,
+                "max_ac_voltage": "600",
+                "interior_main_type": "MCB",
+                "includes_neutral": false,
+                "includes_main_breaker": true,
+                "standard_box": "HC4286DB",
+                "compatible_boxes": [
+                    "HC4286DB",
+                    "HC4286WP"
+                ],
+                "main_breaker_amps": 600,
+                "main_breaker_mounting": "vertical",
+                "factory_main_breaker_part_number": "MGP36600",
+                "raw_part_number": "HCP36866M",
+                "quantity": 1,
+                "source_row": 42
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "PK32DGTA",
+                "decode_status": "verified",
+                "type": "ground_bar",
+                "panel_family": "I-LINE",
+                "material": "aluminum",
+                "compatible_series": [
+                    "HCJ",
+                    "HCP",
+                    "HCP-SU",
+                    "HCR-U",
+                    "I-LINE-COMBO"
+                ],
+                "raw_part_number": "PK32DGTA",
+                "quantity": 1,
+                "source_row": 43
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HGA36100U31X",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "H",
+                "poles": 3,
+                "amps": 100,
+                "termination": "iline",
+                "mounting_space_in": 4.5,
+                "trip_type": "electronic",
+                "trip_suffix": "U31X",
+                "trip_setting_amps": null,
+                "interrupting_ka_by_voltage": {
+                    "240": 65,
+                    "480": 35,
+                    "600": 18
+                },
+                "raw_part_number": "HGA36100U31X",
+                "quantity": 1,
+                "source_row": 44
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HGA36150U31X",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "H",
+                "poles": 3,
+                "amps": 150,
+                "termination": "iline",
+                "mounting_space_in": 4.5,
+                "trip_type": "electronic",
+                "trip_suffix": "U31X",
+                "trip_setting_amps": null,
+                "interrupting_ka_by_voltage": {
+                    "240": 65,
+                    "480": 35,
+                    "600": 18
+                },
+                "raw_part_number": "HGA36150U31X",
+                "quantity": 1,
+                "source_row": 45
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "JGA36250U31X",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "J",
+                "poles": 3,
+                "amps": 250,
+                "termination": "iline",
+                "mounting_space_in": 4.5,
+                "trip_type": "electronic",
+                "trip_suffix": "U31X",
+                "trip_setting_amps": null,
+                "interrupting_ka_by_voltage": {
+                    "240": 65,
+                    "480": 35,
+                    "600": 18
+                },
+                "raw_part_number": "JGA36250U31X",
+                "quantity": 2,
+                "source_row": 46
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HLN1BL",
+                "decode_status": "verified",
+                "type": "blank_extension",
+                "panel_family": "I-LINE",
+                "side": "narrow",
+                "coverage_in": 1.5,
+                "units_per_kit": 3,
+                "electronic_trip_access": false,
+                "compatible_breaker_frames": null,
+                "raw_part_number": "HLN1BL",
+                "quantity": 4,
+                "source_row": 47
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HLW1BL",
+                "decode_status": "verified",
+                "type": "blank_extension",
+                "panel_family": "I-LINE",
+                "side": "wide",
+                "coverage_in": 1.5,
+                "units_per_kit": 3,
+                "electronic_trip_access": false,
+                "compatible_breaker_frames": null,
+                "raw_part_number": "HLW1BL",
+                "quantity": 8,
+                "source_row": 48
+            }
+        ],
+        "LK": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH44BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 44,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH44BE",
+                "quantity": 1,
+                "source_row": 49
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC44S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 44,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC44S",
+                "quantity": 1,
+                "source_row": 50
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ472L2",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 72,
+                "bus_amps": 225,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ472L2",
+                "quantity": 1,
+                "source_row": 51
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO115VHGFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 15,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "120": 22
+                },
+                "raw_part_number": "QO115VHGFI",
+                "quantity": 1,
+                "source_row": 52
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO120VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO120VH",
+                "quantity": 14,
+                "source_row": 53
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO120VHGFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "120": 22
+                },
+                "raw_part_number": "QO120VHGFI",
+                "quantity": 23,
+                "source_row": 54
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO220VHGFI",
+                "decode_status": "pattern_only",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "catalog_issue": "Suffix/pole/amp combination not confirmed in decoder catalog table.",
+                "raw_part_number": "QO220VHGFI",
+                "quantity": 2,
+                "source_row": 55
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO250VHGFI",
+                "decode_status": "pattern_only",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 50,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "catalog_issue": "Suffix/pole/amp combination not confirmed in decoder catalog table.",
+                "raw_part_number": "QO250VHGFI",
+                "quantity": 1,
+                "source_row": 56
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO315VHGFI",
+                "decode_status": "pattern_only",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 3,
+                "amps": 15,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "catalog_issue": "Suffix/pole/amp combination not confirmed in decoder catalog table.",
+                "raw_part_number": "QO315VHGFI",
+                "quantity": 1,
+                "source_row": 57
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO320VHGFI",
+                "decode_status": "pattern_only",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 3,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "catalog_issue": "Suffix/pole/amp combination not confirmed in decoder catalog table.",
+                "raw_part_number": "QO320VHGFI",
+                "quantity": 1,
+                "source_row": 58
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 2,
+                "source_row": 59
+            }
+        ],
+        "LK (2)": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH44BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 44,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH44BE",
+                "quantity": 1,
+                "source_row": 60
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC44S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 44,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC44S",
+                "quantity": 1,
+                "source_row": 61
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ472L2",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 72,
+                "bus_amps": 225,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ472L2",
+                "quantity": 1,
+                "source_row": 62
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO115VHGFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 15,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "120": 22
+                },
+                "raw_part_number": "QO115VHGFI",
+                "quantity": 1,
+                "source_row": 63
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO120VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO120VH",
+                "quantity": 14,
+                "source_row": 64
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO120VHGFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "120": 22
+                },
+                "raw_part_number": "QO120VHGFI",
+                "quantity": 2,
+                "source_row": 65
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO220VHGFI",
+                "decode_status": "pattern_only",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 20,
+                "mounting": "plug_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "catalog_issue": "Suffix/pole/amp combination not confirmed in decoder catalog table.",
+                "raw_part_number": "QO220VHGFI",
+                "quantity": 2,
+                "source_row": 66
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QO230VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QO",
+                "poles": 2,
+                "amps": 30,
+                "mounting": "plug_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QO230VH",
+                "quantity": 4,
+                "source_row": 67
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 3,
+                "source_row": 68
+            }
+        ]
+    },
+    "unassigned": []
+}

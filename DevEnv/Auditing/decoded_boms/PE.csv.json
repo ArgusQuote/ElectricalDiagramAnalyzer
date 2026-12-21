@@ -1,0 +1,1225 @@
+{
+    "equipment": {
+        "L7L1": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH80BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 80,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH80BE",
+                "quantity": 1,
+                "source_row": 2
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC80VS",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 80,
+                "mounting": "surface",
+                "vented": true,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC80VS",
+                "quantity": 1,
+                "source_row": 3
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ484L4C",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 84,
+                "bus_amps": 400,
+                "bus_material": "copper",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ484L4C",
+                "quantity": 1,
+                "source_row": 4
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "LAL36300MB",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "LA",
+                "poles": 3,
+                "amps": 300,
+                "termination": "lug",
+                "trip_type": "thermal_magnetic",
+                "trip_setting_amps": 300,
+                "short_handle": true,
+                "interrupting_ka_by_voltage": {
+                    "240": 42,
+                    "480": 30,
+                    "600": 22
+                },
+                "raw_part_number": "LAL36300MB",
+                "quantity": 1,
+                "source_row": 5
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQMB4LA",
+                "decode_status": "verified",
+                "type": "main_breaker_kit",
+                "panel_family": "NQ",
+                "kit_amps": 400,
+                "breaker_frames": [
+                    "LA",
+                    "LH"
+                ],
+                "raw_part_number": "NQMB4LA",
+                "quantity": 1,
+                "source_row": 6
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB120",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB120",
+                "quantity": 64,
+                "source_row": 7
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB215",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 2,
+                "amps": 15,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB215",
+                "quantity": 1,
+                "source_row": 8
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB220",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 2,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB220",
+                "quantity": 2,
+                "source_row": 9
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB230",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 2,
+                "amps": 30,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB230",
+                "quantity": 2,
+                "source_row": 10
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB3100",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 3,
+                "amps": 100,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "240": 10
+                },
+                "raw_part_number": "QOB3100",
+                "quantity": 1,
+                "source_row": 11
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 1,
+                "source_row": 12
+            }
+        ],
+        "L6L1": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH80BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 80,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH80BE",
+                "quantity": 1,
+                "source_row": 13
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC80VS",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 80,
+                "mounting": "surface",
+                "vented": true,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC80VS",
+                "quantity": 1,
+                "source_row": 14
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ484L4C",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 84,
+                "bus_amps": 400,
+                "bus_material": "copper",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ484L4C",
+                "quantity": 1,
+                "source_row": 15
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "LAL36300MB",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "LA",
+                "poles": 3,
+                "amps": 300,
+                "termination": "lug",
+                "trip_type": "thermal_magnetic",
+                "trip_setting_amps": 300,
+                "short_handle": true,
+                "interrupting_ka_by_voltage": {
+                    "240": 42,
+                    "480": 30,
+                    "600": 22
+                },
+                "raw_part_number": "LAL36300MB",
+                "quantity": 1,
+                "source_row": 16
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQMB4LA",
+                "decode_status": "verified",
+                "type": "main_breaker_kit",
+                "panel_family": "NQ",
+                "kit_amps": 400,
+                "breaker_frames": [
+                    "LA",
+                    "LH"
+                ],
+                "raw_part_number": "NQMB4LA",
+                "quantity": 1,
+                "source_row": 17
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB120",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB120",
+                "quantity": 70,
+                "source_row": 18
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB215",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 2,
+                "amps": 15,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB215",
+                "quantity": 1,
+                "source_row": 19
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB220",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 2,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB220",
+                "quantity": 1,
+                "source_row": 20
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB3100",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 3,
+                "amps": 100,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "240": 10
+                },
+                "raw_part_number": "QOB3100",
+                "quantity": 1,
+                "source_row": 21
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 1,
+                "source_row": 22
+            }
+        ],
+        "L7L2": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH38BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 38,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH38BE",
+                "quantity": 1,
+                "source_row": 23
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC38S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 38,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC38S",
+                "quantity": 1,
+                "source_row": 24
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ442L2C",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 42,
+                "bus_amps": 225,
+                "bus_material": "copper",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ442L2C",
+                "quantity": 1,
+                "source_row": 25
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB120",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB120",
+                "quantity": 32,
+                "source_row": 26
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB120GFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "120": 10
+                },
+                "raw_part_number": "QOB120GFI",
+                "quantity": 8,
+                "source_row": 27
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 1,
+                "source_row": 28
+            }
+        ],
+        "L6L2": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH38BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 38,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH38BE",
+                "quantity": 1,
+                "source_row": 29
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC38S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 38,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC38S",
+                "quantity": 1,
+                "source_row": 30
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ442L2C",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 42,
+                "bus_amps": 225,
+                "bus_material": "copper",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ442L2C",
+                "quantity": 1,
+                "source_row": 31
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB120",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB120",
+                "quantity": 18,
+                "source_row": 32
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB120GFI",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "special_features": [
+                    "GFI"
+                ],
+                "interrupting_ka_by_voltage": {
+                    "120": 10
+                },
+                "raw_part_number": "QOB120GFI",
+                "quantity": 2,
+                "source_row": 33
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB230",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 2,
+                "amps": 30,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 10
+                },
+                "raw_part_number": "QOB230",
+                "quantity": 2,
+                "source_row": 34
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 2,
+                "source_row": 35
+            }
+        ],
+        "EL7H": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH44BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 44,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH44BE",
+                "quantity": 1,
+                "source_row": 36
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC44S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 44,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC44S",
+                "quantity": 1,
+                "source_row": 37
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NF442L2C",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NF",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 42,
+                "bus_amps": 250,
+                "bus_material": "copper",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "600Y/347",
+                "raw_part_number": "NF442L2C",
+                "quantity": 1,
+                "source_row": 38
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB14015",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 1,
+                "amps": 15,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 35,
+                    "240": 35,
+                    "277": 35
+                },
+                "raw_part_number": "EGB14015",
+                "quantity": 1,
+                "source_row": 39
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB14020",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 35,
+                    "240": 35,
+                    "277": 35
+                },
+                "raw_part_number": "EGB14020",
+                "quantity": 1,
+                "source_row": 40
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB14050",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 1,
+                "amps": 50,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 35,
+                    "240": 35,
+                    "277": 35
+                },
+                "raw_part_number": "EGB14050",
+                "quantity": 2,
+                "source_row": 41
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB34070",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 3,
+                "amps": 70,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 65,
+                    "240": 65,
+                    "480Y/277": 35
+                },
+                "raw_part_number": "EGB34070",
+                "quantity": 1,
+                "source_row": 42
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB34125",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 3,
+                "amps": 125,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 65,
+                    "240": 65,
+                    "480Y/277": 35
+                },
+                "raw_part_number": "EGB34125",
+                "quantity": 1,
+                "source_row": 43
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NFFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NF",
+                "units_per_kit": 15,
+                "raw_part_number": "NFFP15",
+                "quantity": 3,
+                "source_row": 44
+            }
+        ],
+        "ELGH": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH44BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 44,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH44BE",
+                "quantity": 1,
+                "source_row": 45
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC44S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 44,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC44S",
+                "quantity": 1,
+                "source_row": 46
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NF442L2C",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NF",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 42,
+                "bus_amps": 250,
+                "bus_material": "copper",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "600Y/347",
+                "raw_part_number": "NF442L2C",
+                "quantity": 1,
+                "source_row": 47
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB14015",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 1,
+                "amps": 15,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 35,
+                    "240": 35,
+                    "277": 35
+                },
+                "raw_part_number": "EGB14015",
+                "quantity": 1,
+                "source_row": 48
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB14020",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 35,
+                    "240": 35,
+                    "277": 35
+                },
+                "raw_part_number": "EGB14020",
+                "quantity": 20,
+                "source_row": 49
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB34020",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 3,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 65,
+                    "240": 65,
+                    "480Y/277": 35
+                },
+                "raw_part_number": "EGB34020",
+                "quantity": 1,
+                "source_row": 50
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB34070",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 3,
+                "amps": 70,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 65,
+                    "240": 65,
+                    "480Y/277": 35
+                },
+                "raw_part_number": "EGB34070",
+                "quantity": 1,
+                "source_row": 51
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB34125",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 3,
+                "amps": 125,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 65,
+                    "240": 65,
+                    "480Y/277": 35
+                },
+                "raw_part_number": "EGB34125",
+                "quantity": 1,
+                "source_row": 52
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NFFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NF",
+                "units_per_kit": 15,
+                "raw_part_number": "NFFP15",
+                "quantity": 1,
+                "source_row": 53
+            }
+        ],
+        "EJLGLM": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH50BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 50,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH50BE",
+                "quantity": 1,
+                "source_row": 54
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC50S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 50,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC50S",
+                "quantity": 1,
+                "source_row": 55
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ454L2C",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 54,
+                "bus_amps": 225,
+                "bus_material": "copper",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ454L2C",
+                "quantity": 1,
+                "source_row": 56
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HDL36100",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "H",
+                "poles": 3,
+                "amps": 100,
+                "termination": "lug",
+                "mounting_space_in": null,
+                "trip_type": "thermal_magnetic",
+                "trip_suffix": null,
+                "trip_setting_amps": 100,
+                "interrupting_ka_by_voltage": {
+                    "240": 25,
+                    "480": 18,
+                    "600": 14
+                },
+                "raw_part_number": "HDL36100",
+                "quantity": 1,
+                "source_row": 57
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQMB2HJ",
+                "decode_status": "verified",
+                "type": "main_breaker_kit",
+                "panel_family": "NQ",
+                "kit_amps": 225,
+                "breaker_frames": [
+                    "H",
+                    "J"
+                ],
+                "raw_part_number": "NQMB2HJ",
+                "quantity": 1,
+                "source_row": 58
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB120VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QOB120VH",
+                "quantity": 1,
+                "source_row": 59
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB215VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 2,
+                "amps": 15,
+                "mounting": "bolt_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QOB215VH",
+                "quantity": 13,
+                "source_row": 60
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB220VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 2,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QOB220VH",
+                "quantity": 4,
+                "source_row": 61
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 2,
+                "source_row": 62
+            }
+        ],
+        "EJLGEH": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH44BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 44,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH44BE",
+                "quantity": 1,
+                "source_row": 63
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC44S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 44,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC44S",
+                "quantity": 1,
+                "source_row": 64
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NF454L1C",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NF",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 54,
+                "bus_amps": 125,
+                "bus_material": "copper",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "600Y/347",
+                "raw_part_number": "NF454L1C",
+                "quantity": 1,
+                "source_row": 65
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB14020",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 35,
+                    "240": 35,
+                    "277": 35
+                },
+                "raw_part_number": "EGB14020",
+                "quantity": 44,
+                "source_row": 66
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB34030",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 3,
+                "amps": 30,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 65,
+                    "240": 65,
+                    "480Y/277": 35
+                },
+                "raw_part_number": "EGB34030",
+                "quantity": 2,
+                "source_row": 67
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NFFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NF",
+                "units_per_kit": 15,
+                "raw_part_number": "NFFP15",
+                "quantity": 1,
+                "source_row": 68
+            }
+        ],
+        "ELGEL": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH50BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 50,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH50BE",
+                "quantity": 1,
+                "source_row": 69
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC50S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 50,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC50S",
+                "quantity": 1,
+                "source_row": 70
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ442L2C",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 42,
+                "bus_amps": 225,
+                "bus_material": "copper",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ442L2C",
+                "quantity": 1,
+                "source_row": 71
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "HDL36100",
+                "decode_status": "verified",
+                "type": "molded_case_breaker",
+                "frame": "H",
+                "poles": 3,
+                "amps": 100,
+                "termination": "lug",
+                "mounting_space_in": null,
+                "trip_type": "thermal_magnetic",
+                "trip_suffix": null,
+                "trip_setting_amps": 100,
+                "interrupting_ka_by_voltage": {
+                    "240": 25,
+                    "480": 18,
+                    "600": 14
+                },
+                "raw_part_number": "HDL36100",
+                "quantity": 1,
+                "source_row": 72
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQMB2HJ",
+                "decode_status": "verified",
+                "type": "main_breaker_kit",
+                "panel_family": "NQ",
+                "kit_amps": 225,
+                "breaker_frames": [
+                    "H",
+                    "J"
+                ],
+                "raw_part_number": "NQMB2HJ",
+                "quantity": 1,
+                "source_row": 73
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB120VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "120/240": 22
+                },
+                "raw_part_number": "QOB120VH",
+                "quantity": 24,
+                "source_row": 74
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOB330VH",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOB",
+                "poles": 3,
+                "amps": 30,
+                "mounting": "bolt_on",
+                "special_features": [],
+                "interrupting_ka_by_voltage": {
+                    "240": 22
+                },
+                "raw_part_number": "QOB330VH",
+                "quantity": 1,
+                "source_row": 75
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 1,
+                "source_row": 76
+            }
+        ]
+    },
+    "unassigned": []
+}
