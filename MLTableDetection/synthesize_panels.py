@@ -181,6 +181,120 @@ def boxes_overlap(a: tuple[int, int, int, int],
     return not (ax2 <= bx1 or bx2 <= ax1 or ay2 <= by1 or by2 <= ay1)
 
 
+def rotate_page_and_boxes(
+    img,
+    boxes: list[tuple[float, float, float, float]],
+    direction: str,
+):
+    """Losslessly rotate an image and its [x1, y1, x2, y2] boxes by 90 deg CW or CCW."""
+    from PIL import Image
+
+    w, h = img.size
+    if direction == "cw":
+        rot_img = img.transpose(Image.Transpose.ROTATE_270)
+        rot_boxes = [(h - y2, x1, h - y1, x2) for (x1, y1, x2, y2) in boxes]
+    elif direction == "ccw":
+        rot_img = img.transpose(Image.Transpose.ROTATE_90)
+        rot_boxes = [(y1, w - x2, y2, w - x1) for (x1, y1, x2, y2) in boxes]
+    else:
+        return img, boxes
+    return rot_img, rot_boxes
+
+
+def place_tight_grid(
+    bg,
+    crops: list,
+    margin: int,
+    rng: random.Random,
+) -> list[tuple[int, int, int, int]]:
+    """Place panels in a tightly adjacent row/column/2D grid with small gaps (12-48 px).
+
+    Mirrors real multi-panel engineering sheets (e.g. side-by-side panels separated by
+    a narrow gap) so the detector learns to keep adjacent tables as separate boxes.
+    """
+    bg_w, bg_h = bg.size
+    n = len(crops)
+    if n == 0:
+        return []
+
+    gap_x = rng.randint(12, 48)
+    gap_y = rng.randint(12, 48)
+
+    # Pick a grid shape (cols) appropriate for panel count
+    if n <= 2:
+        cols = rng.choice([1, 2])
+    elif n <= 4:
+        cols = rng.choice([2, min(n, 3)])
+    else:
+        cols = rng.choice([2, 3])
+    rows = (n + cols - 1) // cols
+
+    # Compute row heights and column widths for the grid cells
+    grid_cells = [crops[r * cols:(r + 1) * cols] for r in range(rows)]
+    col_widths = [0] * cols
+    row_heights = [0] * rows
+    for r, row_crops in enumerate(grid_cells):
+        for c, cr in enumerate(row_crops):
+            col_widths[c] = max(col_widths[c], cr.width)
+            row_heights[r] = max(row_heights[r], cr.height)
+
+    total_w = sum(col_widths) + gap_x * max(0, cols - 1)
+    total_h = sum(row_heights) + gap_y * max(0, rows - 1)
+
+    avail_w = bg_w - 2 * margin
+    avail_h = bg_h - 2 * margin
+    if avail_w <= 64 or avail_h <= 64:
+        return []
+
+    # Shrink grid uniformly if it exceeds available sheet space
+    fit_scale = min(1.0, avail_w / max(1, total_w), avail_h / max(1, total_h))
+    if fit_scale < 0.45:
+        return []
+
+    if fit_scale < 1.0:
+        from PIL import Image
+        scaled_cells = []
+        for row_crops in grid_cells:
+            scaled_cells.append([
+                cr.resize(
+                    (max(8, int(cr.width * fit_scale)), max(8, int(cr.height * fit_scale))),
+                    Image.Resampling.LANCZOS,
+                )
+                for cr in row_crops
+            ])
+        grid_cells = scaled_cells
+        gap_x = max(8, int(gap_x * fit_scale))
+        gap_y = max(8, int(gap_y * fit_scale))
+        col_widths = [0] * cols
+        row_heights = [0] * rows
+        for r, row_crops in enumerate(grid_cells):
+            for c, cr in enumerate(row_crops):
+                col_widths[c] = max(col_widths[c], cr.width)
+                row_heights[r] = max(row_heights[r], cr.height)
+        total_w = sum(col_widths) + gap_x * max(0, cols - 1)
+        total_h = sum(row_heights) + gap_y * max(0, rows - 1)
+
+    slack_x = max(0, bg_w - 2 * margin - total_w)
+    slack_y = max(0, bg_h - 2 * margin - total_h)
+    origin_x = margin + (rng.randint(0, slack_x) if slack_x > 0 else 0)
+    origin_y = margin + (rng.randint(0, slack_y) if slack_y > 0 else 0)
+
+    placed: list[tuple[int, int, int, int]] = []
+    cur_y = origin_y
+    for r, row_crops in enumerate(grid_cells):
+        cur_x = origin_x
+        for c, cr in enumerate(row_crops):
+            x = cur_x
+            y = cur_y
+            if x + cr.width <= bg_w and y + cr.height <= bg_h:
+                bg.paste(cr, (x, y))
+                placed.append((x, y, x + cr.width, y + cr.height))
+            cur_x += col_widths[c] + gap_x
+        cur_y += row_heights[r] + gap_y
+
+    return placed
+
+
 def find_placement(
     bg_w: int, bg_h: int,
     panel_w: int, panel_h: int,
@@ -260,6 +374,18 @@ def main() -> int:
     parser.add_argument("--brightness", type=float, default=0.15,
                         help="Max brightness jitter; each panel is scaled by "
                              "uniform(1-b, 1+b) (default 0.15).")
+    parser.add_argument("--grid-prob", type=float, default=0.0,
+                        help="Probability of placing panels in a tightly "
+                             "adjacent row/col grid instead of random scatter "
+                             "(default 0.0).")
+    parser.add_argument("--rot90-prob", type=float, default=0.0,
+                        help="Probability of rotating a generated page (and "
+                             "its boxes) 90 deg CW or CCW for sideways sheet "
+                             "coverage (default 0.0).")
+    parser.add_argument("--neg-count", type=int, default=0,
+                        help="Number of additional true-negative (0-box) pages "
+                             "to synthesize from natural blank pages and "
+                             "white-masked panel pages (default 0).")
     parser.add_argument("--seed", type=int, default=42,
                         help="Random seed for reproducibility.")
     args = parser.parse_args()
@@ -317,44 +443,74 @@ def main() -> int:
         target_count = rng.randint(args.min_panels, args.max_panels)
         placed_panels: list[tuple[int, int, int, int]] = []
 
-        for _ in range(target_count):
-            panel = rng.choice(panel_instances)
-            try:
-                crop = crop_panel(panel)
-            except Exception as exc:
-                print(f"[WARN] Failed to crop panel from "
-                      f"{panel['source_path'].name}: {exc}")
-                continue
+        use_grid = (target_count >= 2 and args.grid_prob > 0.0
+                    and rng.random() < args.grid_prob)
 
-            crop = transform_panel(
-                crop,
-                rotate_deg=rng.uniform(-args.rotate_deg, args.rotate_deg),
-                scale=rng.uniform(args.scale_min, args.scale_max),
-                brightness=rng.uniform(1.0 - args.brightness,
-                                       1.0 + args.brightness),
-            )
+        if use_grid:
+            crops = []
+            for _ in range(min(target_count, 6)):
+                panel = rng.choice(panel_instances)
+                try:
+                    crop = crop_panel(panel)
+                except Exception as exc:
+                    print(f"[WARN] Failed to crop panel from "
+                          f"{panel['source_path'].name}: {exc}")
+                    continue
+                crop = transform_panel(
+                    crop,
+                    rotate_deg=rng.uniform(-args.rotate_deg, args.rotate_deg),
+                    scale=rng.uniform(args.scale_min, args.scale_max),
+                    brightness=rng.uniform(1.0 - args.brightness,
+                                           1.0 + args.brightness),
+                )
+                crops.append(crop)
+            placed_panels = place_tight_grid(bg, crops, args.margin, rng)
 
-            placement = find_placement(
-                bg_w, bg_h, crop.width, crop.height,
-                forbidden, args.margin,
-                args.max_place_attempts, rng,
-            )
-            if placement is None:
-                continue
-            x, y = placement
-            bg.paste(crop, (x, y))
-            placed = (x, y, x + crop.width, y + crop.height)
-            placed_panels.append(placed)
-            forbidden.append(placed)
+        if not placed_panels:
+            for _ in range(target_count):
+                panel = rng.choice(panel_instances)
+                try:
+                    crop = crop_panel(panel)
+                except Exception as exc:
+                    print(f"[WARN] Failed to crop panel from "
+                          f"{panel['source_path'].name}: {exc}")
+                    continue
+
+                crop = transform_panel(
+                    crop,
+                    rotate_deg=rng.uniform(-args.rotate_deg, args.rotate_deg),
+                    scale=rng.uniform(args.scale_min, args.scale_max),
+                    brightness=rng.uniform(1.0 - args.brightness,
+                                           1.0 + args.brightness),
+                )
+
+                placement = find_placement(
+                    bg_w, bg_h, crop.width, crop.height,
+                    forbidden, args.margin,
+                    args.max_place_attempts, rng,
+                )
+                if placement is None:
+                    continue
+                x, y = placement
+                bg.paste(crop, (x, y))
+                placed = (x, y, x + crop.width, y + crop.height)
+                placed_panels.append(placed)
+                forbidden.append(placed)
 
         if not placed_panels:
             skipped += 1
             continue
 
+        rot_tag = ""
+        if args.rot90_prob > 0.0 and rng.random() < args.rot90_prob:
+            direction = rng.choice(["cw", "ccw"])
+            bg, placed_panels = rotate_page_and_boxes(bg, placed_panels, direction)
+            rot_tag = f"_rot{direction}"
+
         bg, scale = downsample_if_needed(bg, args.max_dim)
         out_w, out_h = bg.size
         out_name = (f"{page['source_path'].stem}_synth_"
-                    f"{synth_idx:04d}.png")
+                    f"{synth_idx:04d}{rot_tag}.png")
         out_path = out_images / out_name
         bg.save(out_path, "PNG", optimize=True)
 
@@ -386,6 +542,53 @@ def main() -> int:
         if (synth_idx + 1) % 25 == 0:
             print(f"  [PROG] {synth_idx + 1}/{args.count} synthesized "
                   f"({next_img_id} kept, {skipped} skipped)")
+
+    # Optional true-negative (0-box) pages: mix of natural no-table sheets
+    # and white-masked panel sheets (borders/notes/whitespace without tables).
+    if args.neg_count > 0:
+        from PIL import ImageEnhance
+        neg_kept = 0
+        for neg_idx in range(args.neg_count):
+            if blank_pages and rng.random() < 0.60:
+                page = rng.choice(blank_pages)
+                neg_src = "blank"
+            else:
+                page = rng.choice(panel_pages or blank_pages)
+                neg_src = "masked"
+            try:
+                bg = make_blank_background(page)
+            except Exception as exc:
+                print(f"[WARN] Failed to open neg page "
+                      f"{page['source_path'].name}: {exc}")
+                skipped += 1
+                continue
+
+            # Mild photometric + optional 90-deg rotation so negatives are varied
+            b_fac = rng.uniform(1.0 - args.brightness, 1.0 + args.brightness)
+            if b_fac != 1.0:
+                bg = ImageEnhance.Brightness(bg).enhance(b_fac)
+            rot_tag = ""
+            if args.rot90_prob > 0.0 and rng.random() < args.rot90_prob:
+                direction = rng.choice(["cw", "ccw"])
+                bg, _ = rotate_page_and_boxes(bg, [], direction)
+                rot_tag = f"_rot{direction}"
+
+            bg, _ = downsample_if_needed(bg, args.max_dim)
+            out_w, out_h = bg.size
+            out_name = (f"{page['source_path'].stem}_synthneg_{neg_src}_"
+                        f"{neg_idx:04d}{rot_tag}.png")
+            out_path = out_images / out_name
+            bg.save(out_path, "PNG", optimize=True)
+
+            out_coco["images"].append({
+                "id": next_img_id,
+                "file_name": out_name,
+                "width": out_w,
+                "height": out_h,
+            })
+            next_img_id += 1
+            neg_kept += 1
+        print(f"  [PROG] Synthesized {neg_kept}/{args.neg_count} negative pages (0 boxes)")
 
     out_coco_path = output_dir / "annotations.json"
     with open(out_coco_path, "w") as f:

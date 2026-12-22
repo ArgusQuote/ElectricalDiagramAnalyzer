@@ -45,7 +45,14 @@ Do not use this job for troubleshooting, QA review, style analysis, training, or
 
 CLEANUP_SWEEP_INTERVAL_SEC = int(os.environ.get("CLEANUP_SWEEP_INTERVAL_SEC", "600"))  # 10 minutes
 
-# ---------- PANEL FINDER CONFIG (PanelSearchToolV18) ----------
+# ---------- PANEL FINDER CONFIG ----------
+# Primary method is ML Table Transformer (models_v10_prod/best).
+# Set PANEL_FINDER_BACKEND=heuristic to roll back to PanelSearchToolV27 without a deploy.
+PANEL_FINDER_BACKEND = os.environ.get("PANEL_FINDER_BACKEND", "ml").strip().lower()
+PANEL_FINDER_MODEL_PATH = os.environ.get("PANEL_FINDER_MODEL_PATH", "").strip() or None
+PANEL_FINDER_DEVICE = os.environ.get("PANEL_FINDER_DEVICE", "").strip() or None
+
+# Heuristic (PanelSearchToolV27) defaults — used for fallback / rollback
 PANEL_FINDER_DEFAULTS = {
     "render_dpi": 1400,
     "aa_level": 8,
@@ -60,6 +67,20 @@ PANEL_FINDER_DEFAULTS = {
     "margin_shave_px": 6,
     "pad": 6,
     "verbose": True,
+}
+
+# ML TableDetectorML defaults — validated on unseen holdout benchmark
+ML_PANEL_FINDER_DEFAULTS = {
+    "render_dpi": PANEL_FINDER_DEFAULTS["render_dpi"],
+    "render_colorspace": PANEL_FINDER_DEFAULTS["render_colorspace"],
+    "conf_threshold": float(os.environ.get("PANEL_FINDER_CONF_THRESHOLD", "0.5")),
+    "min_area_fraction": PANEL_FINDER_DEFAULTS["min_void_area_fr"],
+    "max_area_fraction": PANEL_FINDER_DEFAULTS["max_void_area_fr"],
+    "pad": PANEL_FINDER_DEFAULTS["pad"],
+    "crop_pad_frac_x": 0.045,
+    "crop_pad_frac_y": 0.02,
+    "enforce_one_box": False,
+    "verbose": PANEL_FINDER_DEFAULTS["verbose"],
 }
 
 # Compatibility checks analyze candidates one at a time.
@@ -174,8 +195,68 @@ _log_run_fingerprint("init")
 # ---------- IMPORTS FROM REPO ----------
 from PageFilter.PageFilterV3 import PageFilter
 from VisualDetectionToolLibrary.PanelSearchToolV27 import PanelBoardSearch
+try:
+    from MLTableDetection.TableDetectorML import TableDetectorML
+except Exception as _ml_finder_import_exc:
+    TableDetectorML = None
+    print(f">>> [WARN] TableDetectorML unavailable; will fall back to PanelSearchToolV27: {_ml_finder_import_exc}")
 from OcrLibrary.BreakerTableParserAPIv18 import BreakerTablePipeline, API_VERSION, reset_name_deduper
 import RulesEngine.RulesEngine8 as RE2  # must expose process_job(payload)
+
+
+def _create_panel_finder(output_dir: str, dpi: int = 400):
+    """Build the configured panel/table finder for a job or compatibility run.
+
+    Defaults to ``TableDetectorML`` (local fine-tuned v10_prod TATR checkpoint)
+    with process-level model caching. Set ``PANEL_FINDER_BACKEND=heuristic`` to
+    use ``PanelSearchToolV27`` directly. If ML initialization fails (e.g.
+    missing local checkpoint), logs a warning and falls back to
+    ``PanelSearchToolV27`` so jobs continue uninterrupted.
+    """
+    backend = os.environ.get("PANEL_FINDER_BACKEND", PANEL_FINDER_BACKEND).strip().lower()
+    model_path = os.environ.get("PANEL_FINDER_MODEL_PATH", "").strip() or PANEL_FINDER_MODEL_PATH
+    device = os.environ.get("PANEL_FINDER_DEVICE", "").strip() or PANEL_FINDER_DEVICE
+
+    if backend != "heuristic" and TableDetectorML is not None:
+        try:
+            finder = TableDetectorML(
+                output_dir=str(output_dir),
+                model_path=model_path,
+                dpi=dpi,
+                device=device,
+                require_local_model=True,
+                use_model_cache=True,
+                **ML_PANEL_FINDER_DEFAULTS,
+            )
+            print(
+                f">>> [PanelFinder] backend=ml model={finder.model_path} "
+                f"device={finder.device} conf={finder.conf_threshold}"
+            )
+            return finder
+        except Exception as exc:
+            print(
+                f">>> [PanelFinder] WARN: ML table detector init failed "
+                f"({type(exc).__name__}: {exc}); falling back to PanelSearchToolV27"
+            )
+
+    print(">>> [PanelFinder] backend=heuristic (PanelSearchToolV27)")
+    return PanelBoardSearch(
+        output_dir=str(output_dir),
+        dpi=dpi,
+        render_dpi=PANEL_FINDER_DEFAULTS["render_dpi"],
+        aa_level=PANEL_FINDER_DEFAULTS["aa_level"],
+        render_colorspace=PANEL_FINDER_DEFAULTS["render_colorspace"],
+        min_void_area_fr=PANEL_FINDER_DEFAULTS["min_void_area_fr"],
+        min_void_w_px=PANEL_FINDER_DEFAULTS["min_void_w_px"],
+        min_void_h_px=PANEL_FINDER_DEFAULTS["min_void_h_px"],
+        max_void_area_fr=PANEL_FINDER_DEFAULTS["max_void_area_fr"],
+        void_w_fr_range=PANEL_FINDER_DEFAULTS["void_w_fr_range"],
+        void_h_fr_range=PANEL_FINDER_DEFAULTS["void_h_fr_range"],
+        min_whitespace_area_fr=PANEL_FINDER_DEFAULTS["min_whitespace_area_fr"],
+        margin_shave_px=PANEL_FINDER_DEFAULTS["margin_shave_px"],
+        pad=PANEL_FINDER_DEFAULTS["pad"],
+        verbose=PANEL_FINDER_DEFAULTS["verbose"],
+    )
 
 # Persistent worker subprocesses set this env var so module-level
 # initialization (Anvil connection, warmup, worker threads) is skipped.
@@ -1898,25 +1979,8 @@ def render_pdf_to_images(saved_pdf: Path, img_dir: Path, dpi: int = 400, status_
     if pdf_for_finder == str(saved_pdf) and (filtered_pdf is not None) and len(kept_pages) == 0:
         print(">>> PageFilter kept 0 pages — falling back to original PDF")
 
-    # --- 2) Run the panel finder (PanelSearchToolV18) on the chosen PDF ---
-    local_finder = PanelBoardSearch(
-        output_dir=str(img_dir),
-        dpi=dpi,
-        # All other knobs pulled from PANEL_FINDER_DEFAULTS so they match dev env
-        render_dpi=PANEL_FINDER_DEFAULTS["render_dpi"],
-        aa_level=PANEL_FINDER_DEFAULTS["aa_level"],
-        render_colorspace=PANEL_FINDER_DEFAULTS["render_colorspace"],
-        min_void_area_fr=PANEL_FINDER_DEFAULTS["min_void_area_fr"],
-        min_void_w_px=PANEL_FINDER_DEFAULTS["min_void_w_px"],
-        min_void_h_px=PANEL_FINDER_DEFAULTS["min_void_h_px"],
-        max_void_area_fr=PANEL_FINDER_DEFAULTS["max_void_area_fr"],
-        void_w_fr_range=PANEL_FINDER_DEFAULTS["void_w_fr_range"],
-        void_h_fr_range=PANEL_FINDER_DEFAULTS["void_h_fr_range"],
-        min_whitespace_area_fr=PANEL_FINDER_DEFAULTS["min_whitespace_area_fr"],
-        margin_shave_px=PANEL_FINDER_DEFAULTS["margin_shave_px"],
-        pad=PANEL_FINDER_DEFAULTS["pad"],
-        verbose=PANEL_FINDER_DEFAULTS["verbose"],
-    )
+    # --- 2) Run the panel finder (ML TableDetectorML primary, PanelSearchToolV27 fallback) ---
+    local_finder = _create_panel_finder(output_dir=str(img_dir), dpi=dpi)
 
     try:
         crops = local_finder.readPdf(pdf_for_finder)
@@ -3831,41 +3895,7 @@ def _find_compatibility_panel(
     # ---------------------------------------------------------
     # 2. Build the compatibility finder
     # ---------------------------------------------------------
-    local_finder = PanelBoardSearch(
-        output_dir=str(img_dir),
-        dpi=400,
-        render_dpi=PANEL_FINDER_DEFAULTS["render_dpi"],
-        aa_level=PANEL_FINDER_DEFAULTS["aa_level"],
-        render_colorspace=PANEL_FINDER_DEFAULTS[
-            "render_colorspace"
-        ],
-        min_void_area_fr=PANEL_FINDER_DEFAULTS[
-            "min_void_area_fr"
-        ],
-        min_void_w_px=PANEL_FINDER_DEFAULTS[
-            "min_void_w_px"
-        ],
-        min_void_h_px=PANEL_FINDER_DEFAULTS[
-            "min_void_h_px"
-        ],
-        max_void_area_fr=PANEL_FINDER_DEFAULTS[
-            "max_void_area_fr"
-        ],
-        void_w_fr_range=PANEL_FINDER_DEFAULTS[
-            "void_w_fr_range"
-        ],
-        void_h_fr_range=PANEL_FINDER_DEFAULTS[
-            "void_h_fr_range"
-        ],
-        min_whitespace_area_fr=PANEL_FINDER_DEFAULTS[
-            "min_whitespace_area_fr"
-        ],
-        margin_shave_px=PANEL_FINDER_DEFAULTS[
-            "margin_shave_px"
-        ],
-        pad=PANEL_FINDER_DEFAULTS["pad"],
-        verbose=PANEL_FINDER_DEFAULTS["verbose"],
-    )
+    local_finder = _create_panel_finder(output_dir=str(img_dir), dpi=400)
 
     state = {
         "attempts_used": 0,
@@ -4967,7 +4997,27 @@ def _persistent_worker_main(slot_idx, job_q, done_q):
     pipeline = BreakerTablePipeline(debug=True, reader=gpu_reader)
     pipeline._ensure_analyzer()
     pipeline._ensure_header_parser()
-    print(f">>> Worker [{tag}]: models loaded | API_VERSION={API_VERSION}")
+
+    finder_backend_active = "heuristic"
+    if PANEL_FINDER_BACKEND != "heuristic" and TableDetectorML is not None:
+        try:
+            tatr_path = TableDetectorML.preload_tatr_model(
+                model_path=PANEL_FINDER_MODEL_PATH,
+                device=PANEL_FINDER_DEVICE,
+                require_local_model=True,
+                verbose=True,
+            )
+            finder_backend_active = f"ml ({Path(tatr_path).parent.name})"
+        except Exception as ml_exc:
+            print(
+                f">>> Worker [{tag}]: WARN TATR preload failed "
+                f"({type(ml_exc).__name__}: {ml_exc}); jobs will fall back to PanelSearchToolV27"
+            )
+
+    print(
+        f">>> Worker [{tag}]: models loaded | API_VERSION={API_VERSION} "
+        f"| PANEL_FINDER={finder_backend_active}"
+    )
 
     try:
         free_vram, total_vram = torch.cuda.mem_get_info()

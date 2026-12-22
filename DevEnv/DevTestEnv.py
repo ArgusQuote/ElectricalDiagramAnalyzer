@@ -22,6 +22,7 @@ _PERF_IMPORT_START = time.perf_counter()
 
 from PageFilter.PageFilterV5 import PageFilter
 from VisualDetectionToolLibrary.PanelSearchToolV27 import PanelBoardSearch
+from MLTableDetection.TableDetectorML import TableDetectorML
 from OcrLibrary.BreakerTableParserAPIv18 import BreakerTablePipeline, API_VERSION
 
 _PERF_IMPORT_TIME = time.perf_counter() - _PERF_IMPORT_START
@@ -196,6 +197,8 @@ PERF.events.append({
 for cls, method, name, live in [
     (PageFilter, "__init__", "PAGE_FILTER.INIT", True),
     (PageFilter, "readPdf", "PAGE_FILTER.READ_PDF", True),
+    (TableDetectorML, "__init__", "PANEL_FINDER.INIT", True),
+    (TableDetectorML, "readPdf", "PANEL_FINDER.READ_PDF", True),
     (PanelBoardSearch, "__init__", "PANEL_FINDER.INIT", True),
     (PanelBoardSearch, "readPdf", "PANEL_FINDER.READ_PDF", True),
     (BreakerTablePipeline, "__init__", "PIPELINE.INIT", True),
@@ -589,25 +592,45 @@ def main():
     pdf_for_finder = Path(filtered_pdf) if (filtered_pdf and len(kept_pages) > 0) else INPUT_PDF
     print(f"[PanelFinder] using PDF: {pdf_for_finder}")
 
-    # ---- 2) PanelBoardSearch ----
-    print("\n[PanelFinder] starting…")
-    FINDER = PanelBoardSearch(
-        output_dir=str(FINDER_OUT_DIR),
-        dpi=400,
-        render_dpi=1400,
-        aa_level=8,
-        render_colorspace="gray",
-        min_void_area_fr=0.004,
-        min_void_w_px=90,
-        min_void_h_px=90,
-        max_void_area_fr=0.30,
-        void_w_fr_range=(0.20, 0.60),
-        void_h_fr_range=(0.15, 0.55),
-        min_whitespace_area_fr=0.01,
-        margin_shave_px=6,
-        pad=6,
-        verbose=True,
-    )
+    # ---- 2) PanelFinder (ML TableDetectorML default; set PANEL_FINDER_BACKEND=heuristic for V27) ----
+    finder_backend = os.environ.get("PANEL_FINDER_BACKEND", "ml").strip().lower()
+    print(f"\n[PanelFinder] starting (backend={finder_backend})…")
+    if finder_backend == "heuristic":
+        FINDER = PanelBoardSearch(
+            output_dir=str(FINDER_OUT_DIR),
+            dpi=400,
+            render_dpi=1400,
+            aa_level=8,
+            render_colorspace="gray",
+            min_void_area_fr=0.004,
+            min_void_w_px=90,
+            min_void_h_px=90,
+            max_void_area_fr=0.30,
+            void_w_fr_range=(0.20, 0.60),
+            void_h_fr_range=(0.15, 0.55),
+            min_whitespace_area_fr=0.01,
+            margin_shave_px=6,
+            pad=6,
+            verbose=True,
+        )
+    else:
+        FINDER = TableDetectorML(
+            output_dir=str(FINDER_OUT_DIR),
+            model_path=os.environ.get("PANEL_FINDER_MODEL_PATH", "").strip() or None,
+            dpi=400,
+            render_dpi=1400,
+            render_colorspace="gray",
+            conf_threshold=float(os.environ.get("PANEL_FINDER_CONF_THRESHOLD", "0.5")),
+            min_area_fraction=0.004,
+            max_area_fraction=0.30,
+            pad=6,
+            crop_pad_frac_x=0.045,
+            crop_pad_frac_y=0.02,
+            enforce_one_box=False,
+            require_local_model=True,
+            use_model_cache=True,
+            verbose=True,
+        )
     crops = FINDER.readPdf(str(pdf_for_finder))
     print(f"[PanelFinder] wrote {len(crops)} crop(s) to {FINDER_OUT_DIR}")
 
