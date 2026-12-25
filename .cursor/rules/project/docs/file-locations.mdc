@@ -41,15 +41,18 @@ ElectricalDiagramAnalyzer/
 | `PageFilter/PageFilterV5.py` | Page filtering (newer heuristic) -- adds index/bookmark-based page skipping. Used in `DevEnv/DevTestEnv.py`; not yet wired into production. |
 | `PageFilter/PageFilterV4.py` | Page filtering (ML wrapper) -- thin compatibility layer that wraps `PageClassifierML` behind the legacy `PageFilter` class / `readPdf()` API. No heuristic logic. |
 | `PageFilter/PageClassifierML.py` | ML page classifier -- MobileNetV2 binary classifier (has panel / no panel). Used directly or via the `PageFilterV4` wrapper. Training script not in-repo (was a one-shot on Marco's laptop). |
-| `VisualDetectionToolLibrary/PanelSearchToolV27.py` | Heuristic panel detection (production on `Production_Test`) -- V26 plus one shared high-DPI page render per page for all of that page's crops (`[PERF PanelFinder]` log line). |
-| `VisualDetectionToolLibrary/PanelSearchToolV26.py` | Previous heuristic panel detection -- void analysis, border search, panel cropping. Still imported on `TOOL_DEVELOPMENT_V3_MS`. |
-| `VisualDetectionToolLibrary/PanelSearchToolV25.py` | Prior heuristic panel detection. Retained as ground truth for ML table-detection evaluation (`known-issues.mdc` standing decision). |
-| `MLTableDetection/TableDetectorML.py` | ML table detection -- Table Transformer (DETR) for bounding-box-level panel detection. Default model path resolves to the fine-tuned v7 checkpoint at `~/Documents/TableAnnotations/models_v7/best/` and falls back to the HF pretrained `microsoft/table-transformer-detection` if no local checkpoint is found. See `_resolve_default_tatr_model_path()`. |
-| `MLTableDetection/train_table_transformer.py` | Training script for Table Transformer fine-tuning (COCO format). Exposes `--num-queries`, `--freeze-backbone-epochs`, `--hard-negatives-dir` flags. Recipe used for the production v7 model is recorded in `baselines/v7_2026-05-15/SUMMARY.md`. |
-| `MLTableDetection/evaluate_model.py` | Evaluation script -- mAP metrics, inference, box-level comparison with the heuristic. Modes: `--data` (COCO mAP), `--images` (inference), `--pdf` (heuristic-vs-ML box comparison). |
+| `VisualDetectionToolLibrary/PanelSearchToolV27.py` | Heuristic panel detection -- rollback/fallback backend on `Production_Test` (`95fed7d`) and `TOOL_DEVELOPMENT_V3_MS` (`61d8781`), primary on LW's `Production` branch. Shared high-DPI render per page (`[PERF PanelFinder]`), `candidate_callback` support, `pypdfium2` retry. |
+| `VisualDetectionToolLibrary/PanelSearchToolV26.py` | Earlier heuristic panel detection -- retained for comparison. |
+| `VisualDetectionToolLibrary/PanelSearchToolV25.py` | Earlier heuristic panel detection -- retained as historical ML evaluation baseline (pre-human-labels). |
+| `MLTableDetection/TableDetectorML.py` | **Primary ML table detector** on `Production_Test` (`95fed7d`) and `TOOL_DEVELOPMENT_V3_MS` (`61d8781`). Table Transformer (DETR) with process-level cache (`_TATR_MODEL_CACHE` / `preload_tatr_model`), `candidate_callback` support, single high-DPI page render, `pypdfium2` retry, `enforce_one_box=False`, and neighbor-safe `4.5%/2%` export padding. Default resolution: `models_v10_prod/best` → `models_v10/best` → `models_v7/best` → HF fallback (`require_local_model=True` in production). |
+| `MLTableDetection/table_data.py` | Data-root layout (`~/Documents/TableAnnotations/human_v1`), append-only human box labels, confirmed `no_tables` negatives, COCO export helpers. |
+| `MLTableDetection/harvest_table_pages.py` | Renders PDF pages into `human_v1/` and pre-fills draft boxes from `PanelSearchToolV27` / ML for fast human labeling. |
+| `MLTableDetection/label_tables_server.py` | Local browser-based table bounding-box labeling UI (`127.0.0.1`) with autosave, zoom, and `no_tables` confirmation. |
+| `MLTableDetection/train_table_transformer.py` | Training script for Table Transformer fine-tuning (COCO format). Exposes `--num-queries`, `--freeze-backbone-epochs`, `--hard-negatives-dir`. |
+| `MLTableDetection/evaluate_model.py` | Evaluation script -- mAP metrics, inference, box-level comparison (`--data`, `--images`, `--pdf`). |
 | `MLTableDetection/render_pdfs_for_annotation.py` | Renders PDF pages to PNGs for annotation in Label Studio. |
 | `MLTableDetection/pseudo_label.py` | TATR threshold-based pseudo-labeler -- routes rendered PNGs into auto_accepted / review / hard_negatives. |
-| `MLTableDetection/synthesize_panels.py` | Cut-and-paste synthetic data generator (Dwibedi et al. 2017) -- composites cropped panels onto blank engineering-drawing backgrounds. |
+| `MLTableDetection/synthesize_panels.py` | Cut-and-paste synthetic data generator (Dwibedi et al. 2017) -- supports opt-in v10 recipe flags `--grid-prob`, `--rot90-prob`, `--neg-count`. |
 | `MLTableDetection/merge_annotations.py` | Multi-source COCO merger -- re-keys IDs, hardlinks images, tracks source role per image. |
 | `MLTableDetection/README.md` | Module reference doc. Has a 2026-05-08 preamble pointing readers at `known-issues.mdc` and the `training-panel-detector` skill for current state; the rest is original reference material for the "annotate, fine-tune" workflow. |
 | `MLTableDetection/requirements.txt` | ML-specific Python deps (transformers, torchmetrics, albumentations, timm, etc.). Installed on top of `MISC/requirements.txt` on the training host. |
@@ -97,17 +100,17 @@ ElectricalDiagramAnalyzer/
 
 ### AnvilUplinkCode
 - **Path**: `AnvilUplinkCode/`
-- **Purpose**: Server orchestration -- RPC endpoints, job lifecycle, worker pool, watchdog
+- **Purpose**: Server orchestration -- RPC endpoints, job lifecycle, 4-slot persistent worker pool, watchdog
 - **Entry point**: `uplink_server.py` (run with `python AnvilUplinkCode/uplink_server.py`)
-- **Dependencies**: PageFilter, VisualDetectionToolLibrary (PanelSearchToolV27), OcrLibrary (APIv18), RulesEngine (RulesEngine8), Spec_Sheet_Analysis (Specs_AnalyzerV7), WorkerSetup
+- **Dependencies**: PageFilter (`PageFilterV3`), `MLTableDetection.TableDetectorML` (primary) / `VisualDetectionToolLibrary.PanelSearchToolV27` (rollback/fallback), OcrLibrary (`APIv18`), RulesEngine (`RulesEngine8`), Spec_Sheet_Analysis (`Specs_AnalyzerV7`), WorkerSetup
 - **Backup snapshots**: dated `uplink_server_*bkup*.py` / `uplink_server_<date>.py` files live alongside the active server -- they are historical snapshots, NOT importable runtime modules.
 
 ### PageFilter
 - **Path**: `PageFilter/`
 - **Purpose**: Filters PDF pages to keep only electrical/panel content
 - **Heuristic (older version)**: `PageFilterV2.PageFilter` -- kept for reference; not imported by production.
-- **Heuristic (production)**: `PageFilterV3.PageFilter` class, `.readPdf()` method (OCR + regex + footprints).
-- **Heuristic (newer, not production)**: `PageFilterV5.PageFilter` -- adds bookmark/index page skipping; used in `DevEnv/DevTestEnv.py`.
+- **Heuristic (production)**: `PageFilterV3.PageFilter` class, `.readPdf()` method (OCR + regex + footprints). Also used by `DevEnv/harness_runtime.py` on `TOOL_DEVELOPMENT_V3_MS`.
+- **Heuristic (newer, not production)**: `PageFilterV5.PageFilter` -- adds bookmark/index page skipping; used in `DevEnv/DevTestEnv.py` on `Production_Test`.
 - **ML classifier**: `PageClassifierML.PageClassifierML` class, `.readPdf()` method (MobileNetV2 binary classifier, ~250 ms/page).
 - **ML wrapper**: `PageFilterV4.PageFilter` class -- wraps `PageClassifierML` behind the legacy `readPdf()` API so callers can swap V3 → V4 transparently.
 - **Production import**: `uplink_server.py` currently imports `PageFilterV3` (not yet updated to V4 or V5).
@@ -116,20 +119,21 @@ ElectricalDiagramAnalyzer/
 
 ### MLTableDetection
 - **Path**: `MLTableDetection/`
-- **Purpose**: ML-based panel-schedule table detection (DETR via Table Transformer) plus the data-prep, evaluation, and training infrastructure that supports it.
-- **Production model**: v7 fine-tuned Table Transformer at `~/Documents/TableAnnotations/models_v7/best/` (mAP@0.5 = 0.83 on 5 held-out PDFs; see `known-issues.mdc` entry "v7 retrain -- DONE 2026-05-15"). `TableDetectorML` resolves this checkpoint as the default via `_resolve_default_tatr_model_path()` and falls back to `microsoft/table-transformer-detection` if no local checkpoint is present on the host. The Detectron2 backend (`backend="detectron2"`) is also available but unused in production.
-- **Page classifier (lives in PageFilter)**: `PageFilter/PageClassifierML.py` is used through the `PageFilterV4` wrapper. Its training script is **not** checked in (the MobileNetV2 classifier was a one-shot training on Marco's laptop). The checkpoint is at `~/Documents/TableAnnotations/models_classifier/best/model.pt` on Marco's laptop only.
+- **Purpose**: Primary ML-based panel-schedule table detection (DETR via Table Transformer) plus the human-annotation, synthetic-data, evaluation, and training infrastructure that supports it.
+- **Production model**: `models_v10_prod/best` fine-tuned Table Transformer at `~/Documents/TableAnnotations/models_v10_prod/best/` (trained on 77 unique human-labeled pages + v10 synthetic recipe; sha256-verified identical on Marco's laptop and Paperspace; validated holdout `v10` scored `mAP@0.5 = 0.8466` / `F1 = 0.865` on 5 strictly unseen PDFs). `TableDetectorML` resolves `models_v10_prod/best` → `models_v10/best` → `models_v7/best` → HF fallback (`require_local_model=True` in production). The Detectron2 backend (`backend="detectron2"`) is unused in production.
+- **Human-annotation tooling (in-repo)**: `table_data.py`, `harvest_table_pages.py`, `label_tables_server.py`.
+- **Page classifier (lives in PageFilter)**: `PageFilter/PageClassifierML.py` is used through the `PageFilterV4` wrapper. Its checkpoint is at `~/Documents/TableAnnotations/models_classifier/best/model.pt` on Marco's laptop only.
 - **Training script (in-repo)**: `train_table_transformer.py` (TATR fine-tuning, COCO format).
 - **Evaluation**: `evaluate_model.py` -- mAP computation, inference, heuristic comparison.
-- **Data prep**: `render_pdfs_for_annotation.py` (Label Studio renderer), `pseudo_label.py` (TATR-based pre-labeling router), `synthesize_panels.py` (cut-and-paste augmentation), `merge_annotations.py` (multi-source COCO merger).
+- **Data prep**: `synthesize_panels.py` (v10 cut-and-paste augmentation with tight grids, 90°/270° rotation, and true negatives), `render_pdfs_for_annotation.py`, `pseudo_label.py`, `merge_annotations.py`, `build_heuristic_dataset.py`.
 - **Dependencies**: PyTorch, torchvision, transformers (`<5`, see `known-issues.mdc`), torchmetrics, albumentations, timm, accelerate. See `MLTableDetection/requirements.txt`.
 - **Licenses**: All MIT / BSD-3 / Apache 2.0 (commercial-friendly).
-- **Training data (Paperspace)**: `~/Documents/TableAnnotations/` contains `v6/` (298-image dataset), `models_v7/` (production weights + train log + TensorBoard runs), `models_v6/` (historical), `baselines/` (held-out PDF evaluation outputs for v4 / v6 / v7). `models_v4/` and `models_classifier/` are **not** on the Paperspace VM -- they live on Marco's laptop only.
+- **Training data & weights (out of repo)**: `~/Documents/TableAnnotations/` holds `human_v1/` (78 human-labeled pages), `models_v10_prod/best/` (current production weights, synced to Paperspace), `models_v10/best/` (holdout-validated model), plus historical `models_v7/`, `models_v8/`, `models_v9/`, and `baselines/`.
 
 ### VisualDetectionToolLibrary
 - **Path**: `VisualDetectionToolLibrary/`
-- **Purpose**: Detects and crops panel regions from PDF page bitmaps using heuristics
-- **Entry point**: `PanelSearchToolV27.PanelBoardSearch` class, `.readPdf()` method (production). V26 retained; `PanelSearchToolV25` retained for ML eval ground truth.
+- **Purpose**: Detects and crops panel regions from PDF page bitmaps using heuristics (rollback/fallback backend for `uplink_server.py`)
+- **Entry point**: `PanelSearchToolV27.PanelBoardSearch` class, `.readPdf()` method. V26/V25 retained for comparison.
 - **Dependencies**: pypdfium2, OpenCV, NumPy
 
 ### OcrLibrary
@@ -179,14 +183,14 @@ ElectricalDiagramAnalyzer/
 
 ## DevEnv Artifacts (local full-pipeline runs)
 
-`DevEnv/DevTestEnv.py` runs PageFilter → PanelSearchTool → BreakerTablePipeline
-and writes outputs under fixed paths (not the production `~/jobs/...` layout).
+On `TOOL_DEVELOPMENT_V3_MS` (`61d8781`), `DevEnv/harness_runtime.py` centralizes production-parity helpers shared by `DevEnv/DevTestEnv.py`, `DevEnv/DevTestEnvBatch.py`, and `DevEnv/compare_breaker_apis.py`: `init_determinism()` (`WorkerSetup`), `create_production_page_filter()` (`PageFilterV3`), `create_production_panel_finder()` (delegates to `uplink_server._create_panel_finder()`, i.e. `TableDetectorML` `models_v10_prod/best` primary with `PANEL_FINDER_BACKEND=heuristic` rollback), `merge_component_from_btp()`, `run_production_rules()` (`_rules_safe_components()` + `RulesEngine8`), isolated per-API crop staging, and MD5-based PDF deduplication.
+
+`DevEnv/DevTestEnv.py` runs PageFilter → PanelFinder (`TableDetectorML` default) → BreakerTablePipeline (APIv18) → RulesEngine8 (with LW's `PerformanceTracker` writing `timing_report.json` into each job folder).
 `DevEnv/DevTestEnvBatch.py` runs the same stack over every PDF in a directory
 (default `~/Documents/NewTest`); supports `--api {13,14,15,16,17,18}` for A/B runs,
 plus `--input-dir`, `--artifact-root`, `--no-debug`, `--batch-label`.
-`DevTestEnv.py` imports APIv18, PageFilterV5 and PanelSearchToolV27 on `Production_Test` (V26 on `TOOL_DEVELOPMENT_V3_MS`). The `Production_Test` / `Production` copy also has LW's `PerformanceTracker`, which wraps pipeline stages and writes `timing_report.json` into each job folder.
-Comparison harnesses: `DevEnv/compare_breaker_apis.py` (APIv17 vs APIv18 on the
-same crops; see below), `DevEnv/CompareCellPrep_APIv13_vs_APIv14.py`,
+`DevEnv/Auditing/` (LW, `bbcee22`, merged into `Production_Test` and `TOOL_DEVELOPMENT_V3_MS`) contains an SQD BOM decoder and auditing prototype (`sqd_decoder.py`, `testaudit.py`, `reconstruction.py`, sample CSVs, and `decoded_boms/`).
+Comparison harnesses: `DevEnv/compare_breaker_apis.py` (APIv17 vs APIv18 on isolated staged crops; see below), `DevEnv/CompareCellPrep_APIv13_vs_APIv14.py`,
 `DevEnv/Compare3Way_v13_v14_v15.py`, `DevEnv/DiagnoseV14Regressions.py`,
 `DevEnv/CollectReviewOverlays.py`.
 

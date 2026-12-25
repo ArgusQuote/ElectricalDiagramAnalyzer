@@ -7,7 +7,7 @@ alwaysApply: false
 
 ## Overview
 
-ElectricalDiagramAnalyzer is a Python backend that processes electrical PDF drawings (panel schedules, riser diagrams, one-line diagrams). It detects panel tables via heuristic whitespace/void analysis, extracts structured data (panel name, amperage, voltage, breakers) via OCR, and recommends equipment part numbers through a rules engine. The backend connects to an Anvil web UI via Uplink RPC.
+ElectricalDiagramAnalyzer is a Python backend that processes electrical PDF drawings (panel schedules, riser diagrams, one-line diagrams). It detects panel tables via a fine-tuned Table Transformer ML detector (`MLTableDetection/TableDetectorML.py`, with heuristic `PanelSearchToolV27` as rollback/fallback), extracts structured data (panel name, amperage, voltage, breakers) via OCR + cell-classifier fallback, and recommends equipment part numbers through a rules engine. The backend connects to an Anvil web UI via Uplink RPC.
 
 ## Component Diagram
 
@@ -18,12 +18,14 @@ PDF Upload (Anvil UI)
 AnvilUplinkCode/uplink_server.py ── vm_submit_for_detection()
     │
     ├─► Page Filtering (one of):
-    │   ├── PageFilterV3 (heuristic: EasyOCR + regex + footprints, ~1-3 s/page)
+    │   ├── PageFilterV3 (heuristic: EasyOCR + regex + footprints, ~1-3 s/page; production)
     │   └── PageFilterV4 / PageClassifierML (ML: MobileNetV2 binary classifier, ~250 ms/page)
     │       │  keeps electrical pages, outputs filtered PDF
     │       ▼
-    ├─► PanelBoardSearch (PanelSearchToolV27)
-    │       │  detects panel regions, crops to PNGs
+    ├─► Panel Finder (_create_panel_finder):
+    │   ├── Primary: TableDetectorML (TATR models_v10_prod/best, cached per worker)
+    │   └── Rollback / Fallback: PanelBoardSearch (PanelSearchToolV27, PANEL_FINDER_BACKEND=heuristic)
+    │       │  detects panel regions, exports high-DPI PNG crops + magenta overlays
     │       ▼
     ├─► BreakerTablePipeline (BreakerTableParserAPIv18)
     │       ├─► BreakerTableAnalyzer (Analyzer12)
@@ -34,11 +36,11 @@ AnvilUplinkCode/uplink_server.py ── vm_submit_for_detection()
     │               └── MLCellReader cell-classifier fallback (OCR-missed cells only)
     │       │  extracts structured OCR data per panel
     │       ▼
-    ├─► _merge_component_from_btp()
-    │       │  maps OCR results to component dicts
+    ├─► _merge_component_from_btp() + _rules_safe_components()
+    │       │  maps OCR results to component dicts and sanitizes rules inputs
     │       ▼
     └─► RulesEngine8.process_job()
-            └── PartNumberBuilder2 (mccb, nqPanelboard, Disconnect, ...)
+            └── PartNumberBuilder2 (mccb, nqPanelboard, nfPanelboard, iLinePanelboard, Disconnect, ...)
                 │  selects equipment part numbers
                 ▼
             result.json + status.json on disk
@@ -63,11 +65,11 @@ result.json + status.json on disk; polled via vm_get_specs_status()
 ## Key Components
 
 ### AnvilUplinkCode (Orchestrator)
-- **Purpose**: Anvil Uplink server; exposes RPC callables, manages job queue, worker pool, and watchdog
+- **Purpose**: Anvil Uplink server; exposes RPC callables, manages job queue, persistent worker pool, and watchdog
 - **Location**: `AnvilUplinkCode/uplink_server.py`
-- **Dependencies**: PageFilter, PanelBoardSearch, BreakerTablePipeline (APIv18), RulesEngine8, Spec_Sheet_Analysis (Specs_AnalyzerV7), WorkerSetup
+- **Dependencies**: PageFilter (`PageFilterV3`), `TableDetectorML` (primary) / `PanelSearchToolV27` (rollback/fallback), `BreakerTablePipeline` (`APIv18`), `RulesEngine8`, `Spec_Sheet_Analysis` (`Specs_AnalyzerV7`), `WorkerSetup`
 - **Consumers**: Anvil web frontend via Uplink RPC
-- **Note on active versions**: always confirm the live version by reading the imports at the top of `uplink_server.py` (on branch `Production_Test` as of `4ba1701`, 2026-11-16: `PageFilterV3`, `PanelSearchToolV27`, `BreakerTableParserAPIv18`, `RulesEngine8`, and `Specs_AnalyzerV7` loaded dynamically). `TOOL_DEVELOPMENT_V3_MS` still imports `PanelSearchToolV26` / `RulesEngine7`, and `Production` imports LW's own APIv18 (Parser14, no ML); see `known-issues.mdc` for the branch layout.
+- **Note on active versions**: always confirm the live version by reading the imports at the top of `uplink_server.py`. As of 2026-12-25, both `TOOL_DEVELOPMENT_V3_MS` (`61d8781`) and `Production_Test` (`95fed7d`) run the unified stack: `PageFilterV3`, `TableDetectorML` (`models_v10_prod/best`, with `PanelSearchToolV27` rollback via `PANEL_FINDER_BACKEND=heuristic` or automatic fallback if no local checkpoint exists), `BreakerTableParserAPIv18` (`Analyzer12` + `PanelHeaderParserV12` + `BreakerTableParser15` + `MLCellReader`), `RulesEngine8` (`PartNumberBuilder2`, including LW's I-Line updates from `85a61bd`), and `Specs_AnalyzerV7` (dynamic import). `Production` (`bbcee22`) still uses `PanelSearchToolV27` and LW's non-ML APIv18 (Parser14); see `known-issues.mdc` for branch layout.
 - **Existing-equipment metadata (2026-09/10, LW)**: `_merge_component_from_btp()` copies the header parser's `suspectedExisting` / `existingReason` / `existingDetection` (existing *panel*) and the table parser's `existingBreakerCount` / `existingBreakerNote` (EX/EXISTING *breakers*) onto the component dict (top level, next to `panelStatus` / `panelNote`) as `suspectedExisting`, `existingReason`, `existingDetection`, `hasExistingBreakers`, `existingBreakerCount`, `existingBreakerNote`. The existing-breaker note is appended to `panelNote` so the UI surfaces "review supply scope". The parser's `breakerPositionIssues` list is carried through as `attrs.breaker_position_issues`. These are review flags only; they do not feed RulesEngine or change breaker counts.
 - **Job recovery (added 2026-08-18, merge `62beba4`)**: stale queued/running jobs are detected via `heartbeat_ts` in `status.json` and requeued automatically after VM/Anvil disconnects (configurable via `STALE_QUEUED_REQUEUE_SEC`, `RECOVERY_MAX_REQUEUE_ATTEMPTS`, etc.). Live progress heartbeats emit incremental finding counts so the UI does not sit at 0% until OCR finishes.
 
@@ -83,23 +85,25 @@ result.json + status.json on disk; polled via vm_get_specs_status()
 - **Consumers**: uplink_server (pre-processing step)
 
 ### MLTableDetection
-- **Purpose**: ML models for panel schedule detection (DETR-based table detection) and supporting data-prep, training, and evaluation infrastructure. The MobileNetV2 page classifier itself lives in `PageFilter/` (see PageFilter section above); only the (laptop-only, not in-repo) classifier training script ever lived here historically.
+- **Purpose**: ML models for panel schedule detection (DETR-based Table Transformer) and supporting human-annotation, synthetic-data, training, and evaluation infrastructure. The MobileNetV2 page classifier itself lives in `PageFilter/` (see PageFilter section above).
 - **Location**: `MLTableDetection/`
 - **Components**:
-  - `TableDetectorML.py` -- DETR-based table detection (Table Transformer / Detectron2 backends). Default model path resolves to the local fine-tuned **v7** checkpoint at `~/Documents/TableAnnotations/models_v7/best/`; falls back to the upstream pretrained `microsoft/table-transformer-detection` if no local checkpoint exists. See `_resolve_default_tatr_model_path()`.
-  - `train_table_transformer.py` -- Fine-tuning script for Table Transformer (COCO format). Exposes `--num-queries`, `--freeze-backbone-epochs`, `--hard-negatives-dir`. Production v7 recipe is recorded in `~/Documents/TableAnnotations/baselines/v7_2026-05-15/SUMMARY.md`.
+  - `TableDetectorML.py` -- DETR-based table detection (Table Transformer primary; Detectron2 backend retained). Default model path resolves to the local fine-tuned **`models_v10_prod/best`** checkpoint (`~/Documents/TableAnnotations/models_v10_prod/best`), falling back through `models_v10/best` → `models_v7/best` → `microsoft/table-transformer-detection` unless `require_local_model=True` (used in `uplink_server.py` so production never pulls zero-shot weights from HuggingFace). Includes process-level model caching (`_TATR_MODEL_CACHE` + `preload_tatr_model()`, ~0.12 GiB VRAM/worker), `candidate_callback` support for `vm_submit_compatibility_test`, single high-DPI page render, `pypdfium2` `KeyError: 0` single retry, `enforce_one_box=False`, and neighbor-safe export crop padding (`crop_pad_frac_x=0.045`, `crop_pad_frac_y=0.02`).
+  - `table_data.py`, `harvest_table_pages.py`, `label_tables_server.py` -- local browser annotation pipeline (`~/Documents/TableAnnotations/human_v1/`) that harvests PDF pages pre-filled with heuristic/ML boxes and records append-only human ground-truth boxes and confirmed `no_tables` negative pages.
+  - `train_table_transformer.py` -- Fine-tuning script for Table Transformer (COCO format). Exposes `--num-queries`, `--freeze-backbone-epochs`, `--hard-negatives-dir`.
   - `evaluate_model.py` -- mAP evaluation, inference, box-level heuristic comparison.
-  - `render_pdfs_for_annotation.py`, `pseudo_label.py`, `synthesize_panels.py`, `merge_annotations.py` -- data-prep utilities.
+  - `synthesize_panels.py` -- cut-and-paste synthetic data generator; supports opt-in v10 recipe flags (`--grid-prob` for tight multi-panel grids, `--rot90-prob` for 90°/270°-rotated sheets, `--neg-count` for true-negative 0-box pages).
+  - `render_pdfs_for_annotation.py`, `pseudo_label.py`, `merge_annotations.py`, `build_heuristic_dataset.py` -- earlier data-prep utilities.
   - `README.md`, `requirements.txt`, `setup_label_studio.sh` -- module documentation and dev-environment helpers.
 - **Dependencies**: PyTorch, torchvision, transformers (`<5`), torchmetrics, albumentations, timm, accelerate.
 - **Licenses**: All MIT / BSD-3 / Apache 2.0 (commercial-friendly).
-- **Consumers**: `PageFilter/PageClassifierML.py` (page classification, via the V4 wrapper). `TableDetectorML` is **not yet wired into the main pipeline** -- the production table-detection step still uses the heuristic `PanelBoardSearch` (`PanelSearchToolV27`). v7 is ready as a drop-in replacement (same `readPdf()` API as `PanelBoardSearch`, exposed via the `PanelBoardSearch` alias at the bottom of `TableDetectorML.py`), but switching `uplink_server.py` to it is deferred until v7 is validated on a wider customer-PDF set. ML training/eval ground truth remains `PanelSearchToolV25` per the standing decision in `known-issues.mdc`.
+- **Consumers**: **Primary table finder in `AnvilUplinkCode/uplink_server.py`** (on `Production_Test` @ `95fed7d` and `TOOL_DEVELOPMENT_V3_MS` @ `61d8781`) via `_create_panel_finder()` (used by both `render_pdf_to_images()` and `_process_compatibility_job()`, and preloaded per persistent worker in `_persistent_worker_main()`), and in `DevEnv/harness_runtime.py` (`create_production_panel_finder()`).
 
-### VisualDetectionToolLibrary (Panel Detection)
+### VisualDetectionToolLibrary (Heuristic Panel Detection -- Rollback / Fallback)
 - **Purpose**: Detects panel table regions in PDF bitmaps using whitespace/void analysis and border detection
-- **Location**: `VisualDetectionToolLibrary/PanelSearchToolV27.py` (production). V27 is V26 with a speed change: each page is rendered once at high DPI and every panel crop on that page is cut from the shared render (V26 re-rendered the whole page per crop). `PanelSearchToolV26.py` is retained; `PanelSearchToolV25.py` is retained as the ML evaluation ground-truth baseline.
+- **Location**: `VisualDetectionToolLibrary/PanelSearchToolV27.py` (rollback/fallback backend on `Production_Test` and `TOOL_DEVELOPMENT_V3_MS`; still primary on LW's `Production` branch). V27 renders each page once at high DPI and cuts all crops on that page from the shared render, with `candidate_callback` support for compatibility tests and single-retry handling for `pypdfium2` `KeyError: 0`. `PanelSearchToolV26.py` and `PanelSearchToolV25.py` are retained for historical comparisons.
 - **Dependencies**: pypdfium2, OpenCV, NumPy
-- **Consumers**: uplink_server (panel crop step)
+- **Consumers**: `uplink_server._create_panel_finder()` when `PANEL_FINDER_BACKEND=heuristic` or when no local fine-tuned TATR checkpoint is available on the host; `MLTableDetection/harvest_table_pages.py` for pre-filling human annotation drafts.
 
 ### OcrLibrary (OCR Pipeline)
 - **Purpose**: Three-stage OCR pipeline -- layout analysis, header parsing, breaker table parsing
@@ -175,7 +179,7 @@ result.json + status.json on disk; polled via vm_get_specs_status()
   2. Write initial `status.json` (state=queued)
   3. Enqueue job to worker pool
   4. Worker spawns subprocess: `PageFilter.readPdf()` filters pages
-  5. `PanelBoardSearch.readPdf()` detects and crops panels to PNGs
+  5. `_create_panel_finder().readPdf()` detects and crops panels to PNGs (primary: `TableDetectorML` `models_v10_prod/best`; rollback/fallback: `PanelSearchToolV27`)
   6. For each PNG (sequential): `BreakerTablePipeline.run()` extracts OCR data
   7. `_merge_component_from_btp()` maps each OCR result to a component dict (invalidates amperage/voltage/main when the header parser flagged the field missing or the value is out of range; flags parser-problem panels with `_skipped`)
   8. `_rules_safe_components()` sanitizes the component list (see below), then `RulesEngine8.process_job()` selects part numbers for the sanitized components
@@ -204,27 +208,26 @@ result.json + status.json on disk; polled via vm_get_specs_status()
 
 ## Deployment Topology
 
-- **Runtime**: Single Paperspace VM
+- **Runtime**: Single Paperspace VM (A5000 24 GiB GPU); dormant AWS EC2 g6.2xlarge dev box (manual-run only)
 - **Connection**: Anvil Uplink RPC (`anvil.server.connect()` with `ANVIL_UPLINK_KEY`)
-- **Concurrency**: 1 worker thread spawning a child process per job (`multiprocessing.spawn`)
+- **Concurrency**: Pool of `MAX_WORKERS = 4` persistent spawned worker subprocesses (`multiprocessing.spawn`, `_EDA_WORKER_SUBPROCESS=1`). Each worker preloads GPU EasyOCR (`BreakerTablePipeline`) and the cached TATR `TableDetectorML` model once at startup, runs `gc.collect()` + `torch.cuda.empty_cache()` between jobs, and recycles after `WORKER_RECYCLE_AFTER_JOBS` (default 25) jobs.
 - **Per-user limit**: 1 concurrent job per user (`MAX_INFLIGHT_PER_USER`)
-- **Watchdog**: Kills child processes exceeding `WATCHDOG_TIMEOUT_MIN` (default 10 minutes)
+- **Watchdog**: Kills wedged worker subprocesses exceeding `WATCHDOG_TIMEOUT_MIN` (default 20 minutes) or `NO_SIGNAL_TIMEOUT_SEC` (default 180 seconds with no status or PNG file progress), then respawns the worker slot
 - **Queue timeout**: Jobs waiting longer than `QUEUE_TIMEOUT_MIN` (default 25 minutes) are expired
 - **Job storage (grouped)**: Detection jobs live at `~/jobs/groups/<group>/users/<owner>/<job_id>/`; specs jobs at `~/jobs/specs/groups/<group>/users/<owner>/specs_<id>/`. The `group_folder` parameter (default `"personal"`) namespaces a user's jobs. A legacy flat layout (`~/jobs/{job_id}/`) is still resolved as a fallback for old jobs. All client-supplied `job_id` / `group_folder` / `owner_email` values are sanitized and path-traversal-checked before use.
 - **Retention/cleanup**: A rolling background cleanup deletes expired excluded jobs (`EXCLUDED_JOB_RETENTION_HOURS`, default 24) and excluded-specs artifacts (`EXCLUDED_SPECS_ARTIFACT_RETENTION_MINUTES`, default 10). Status/result reads opportunistically purge expired excluded jobs.
-- **No containerization**: Runs directly on the VM with system Python
+- **No containerization**: Runs directly on the VM with virtualenv Python
 
 ## Key Design Decisions
 
-### Process-Based Job Isolation
-- **Decision**: Each job runs in a spawned subprocess, not in-thread
-- **Context**: EasyOCR, PyTorch, and OpenCV have state that leaks across runs; subprocess ensures clean state
-- **Alternatives considered**: Thread-based execution (caused non-deterministic OCR results)
-- **Consequences**: Higher per-job overhead but guaranteed determinism and isolation
+### Persistent Spawned Worker Pool
+- **Decision**: 4 long-lived `spawn` subprocesses (`_persistent_worker_main`) with per-job hygiene (`reset_name_deduper`, `gc.collect`, `torch.cuda.empty_cache`) and periodic recycling (`WORKER_RECYCLE_AFTER_JOBS = 25`)
+- **Context**: Spawning a fresh process per job paid EasyOCR + PyTorch GPU reload latency on every request, while in-thread execution leaked state across runs. Persistent workers keep models warm (~0.12 GiB VRAM for TATR alongside EasyOCR) while isolating jobs from the Anvil Uplink coordinator process and allowing hard watchdog kills.
+- **Consequences**: Fast job startup, deterministic per-worker runtime via `WorkerSetup`, and bounded RSS/VRAM via periodic recycling.
 
 ### Versioned Module Files
 - **Decision**: Modules carry version suffixes (e.g., PanelSearchToolV27, BreakerTableAnalyzer12, BreakerTableParserAPIv18)
-- **Context**: Enables side-by-side comparison during development; the highest number is *usually* the active version, but there are real exceptions -- `PageFilter` (V3 heuristic is in production; V4 is the ML wrapper; V5 exists but is not wired in) and `PanelSearchTool` (V27 is production; V25 remains ML eval ground truth). Active versions on `Production_Test` as of `4ba1701` (2026-11-16): `PanelSearchToolV27`, `BreakerTableParserAPIv18`, `PanelHeaderParserV12`, `BreakerTableParser15`, `RulesEngine8`, `Specs_AnalyzerV7`.
+- **Context**: Enables side-by-side comparison during development; the highest number is *usually* the active version, but there are real exceptions -- `PageFilter` (V3 heuristic is in production; V4 is the ML wrapper; V5 exists but is not wired in). Active stack on `Production_Test` (`95fed7d`) and `TOOL_DEVELOPMENT_V3_MS` (`61d8781`): `PageFilterV3`, `TableDetectorML` (`models_v10_prod/best`, with `PanelSearchToolV27` rollback/fallback), `BreakerTableParserAPIv18`, `PanelHeaderParserV12`, `BreakerTableParser15`, `RulesEngine8` (`PartNumberBuilder2`), `Specs_AnalyzerV7`.
 - **Name collision (2026-11)**: Marco (`7ed03e5`) and LW (`a2c5963`) each created a different `BreakerTableParser15.py` and `BreakerTableParserAPIv18.py` on separate branches. Merging them does not conflict line by line; git keeps one side of each file, and nothing flags it. Before creating a new version number, check every active branch (`git log --all -- <path>`).
 - **Alternatives considered**: Git branching only (harder to compare in dev scripts)
 - **Consequences**: Multiple version files in each directory; **always check the import in `uplink_server.py` to confirm the active version** rather than assuming the highest number wins
@@ -235,14 +238,13 @@ result.json + status.json on disk; polled via vm_get_specs_status()
 - **Alternatives considered**: Replacing heuristic entirely (premature given small training set)
 - **Consequences**: Both paths expose the same `PageFilter` class and `readPdf()` signature. Production can switch by changing the import in `uplink_server.py` from `PageFilter.PageFilterV3` to `PageFilter.PageFilterV4`. The ML classifier requires a trained model checkpoint at `~/Documents/TableAnnotations/models_classifier/best/model.pt`, which is currently present only on Marco's laptop (the Paperspace VM does not have it).
 
-### Local Fine-Tuned Model Default with HF Fallback
-- **Decision**: `TableDetectorML` resolves its default TATR model path to a local fine-tuned checkpoint if one exists, otherwise to the upstream HuggingFace pretrained weights. The search order is encoded in `DEFAULT_TATR_LOCAL_PATHS` and is host-aware (`~/Documents/...` is tried first and works on any host via the current user's home; the absolute paths for Paperspace `/home/paperspace/...`, AWS dev box `/home/ubuntu/...`, and Marco's laptop `/home/marco/...` are tried as belt-and-suspenders fallbacks).
-- **Context**: The fine-tuned v7 weights live outside the repo at `~/Documents/TableAnnotations/models_v7/best/`. We want production hosts that have the checkpoint to use it as the default, but we also don't want imports to break on hosts that haven't received the weights yet (CI, fresh clones, etc.).
-- **Alternatives considered**: (a) Hardcode the local path -- breaks portability; (b) Require an explicit `model_path` argument -- adds friction at every call site; (c) Bake the weights into the repo -- exceeds reasonable repo-size limits (~110 MB per checkpoint).
-- **Consequences**: Callers who pass `model_path=None` get the best available model for their host. The fallback to the upstream pretrained model means imports never fail on the resolver step, only the final detection quality degrades to "zero-shot TATR" if no local checkpoint is present. The same pattern can be applied to future ML modules with out-of-repo weights.
+### Local Fine-Tuned ML Table Detector Primary with Heuristic Rollback/Fallback
+- **Decision**: `uplink_server._create_panel_finder()` defaults to `TableDetectorML` with `require_local_model=True`, `use_model_cache=True`, and `local_files_only=True` for local checkpoints. `DEFAULT_TATR_LOCAL_PATHS` searches `models_v10_prod/best` → `models_v10/best` → `models_v7/best` across `~`, `/home/paperspace`, `/home/ubuntu`, and `/home/marco`.
+- **Context**: Trained on 77 unique human-labeled pages + v10 synthetic data (tight grids, 90°/270° rotations, true negatives), `v10` outperformed `PanelSearchToolV27` on 5 strictly unseen PDFs both at box level (`mAP@0.5` `0.8466` vs `0.5392`) and end-to-end (`1.6×` faster, `+41` BOM breakers, `0` regressions). Weights (~110 MB) live out-of-repo under `~/Documents/TableAnnotations/`.
+- **Safeguards**: Setting `PANEL_FINDER_BACKEND=heuristic` rolls back instantly to `PanelSearchToolV27` without a code deploy; `PANEL_FINDER_MODEL_PATH` / `PANEL_FINDER_DEVICE` / `PANEL_FINDER_CONF_THRESHOLD` allow env-var overrides; if no local checkpoint exists on a host, `_create_panel_finder()` logs a warning and falls back to `PanelSearchToolV27` rather than downloading zero-shot HuggingFace weights.
 
 ### RulesEngine Input Sanitization (Separate from Saved Result)
-- **Decision** (added 2026-07-03, merge `04a2361`; still active under RulesEngine7 as of 2026-08-18): every component list is passed through `_rules_safe_components()` in `uplink_server.py` immediately before `RulesEngine7.process_job()`, on all three rules entry points (`_process_job`, `vm_rerun_rules_with_panel_edit`, `vm_rerun_rules_with_global_defaults`). The sanitizer returns a rules-only copy; the persisted `result.json` components still carry the original raw/editable OCR evidence.
+- **Decision** (added 2026-07-03, merge `04a2361`; active under `RulesEngine8`): every component list is passed through `_rules_safe_components()` in `uplink_server.py` immediately before `RulesEngine8.process_job()`, on all three rules entry points (`_process_job`, `vm_rerun_rules_with_panel_edit`, `vm_rerun_rules_with_global_defaults`) and in `DevEnv/harness_runtime.py`. The sanitizer returns a rules-only copy; the persisted `result.json` components still carry the original raw/editable OCR evidence.
 - **Context**: Junk or ambiguous OCR (e.g. a "Location: ELECTRICAL 123" string mis-read as bus amps, or a `65k` AIC value read as a breaker amperage) could otherwise flow into the rules engine and manufacture a plausible-looking but wrong quoteable BOM. The fix is defense-in-depth: `PanelHeaderParserV11` (and V12) rejects such text at parse time, `_merge_component_from_btp()` invalidates out-of-range/missing header fields, and `_rules_safe_components()` is the final gate right before rules run.
 - **Behavior**: problem panels (`_skipped` true or non-empty `panelStatus`) are fully suppressed for rules (all quote-driving attrs nulled, `breaker_data_suppressed`/`breaker_suppression_reason` set) but stay visible/editable in the UI. Clean panels have their values validated/snapped: amps 100-1200 ending in 0/5, voltage in {120,208,240,480,600}, intRating in the standard AIC set, spaces snapped to standard even counts and capped at 84, trim in {SURFACE,FLUSH} (None for NEMA3R), breakers filtered to amps 15-1200 / poles 1-3 / not exceeding the panel limit. Manual edits via `vm_rerun_rules_with_panel_edit` clear stale status flags (`panelStatus`, `panelNote`, `specialHeaderType`, `_skipped`, `reason`, `headerValidation*`) so a user-corrected panel is re-judged purely from the edited attrs.
 - **Consequences**: the UI keeps full raw evidence for review/editing, but the BOM logic only ever sees sane inputs. When adding a new quote-driving attribute, extend `_rules_safe_components()` (not just the parser) so it can't leak unvalidated into the rules engine.

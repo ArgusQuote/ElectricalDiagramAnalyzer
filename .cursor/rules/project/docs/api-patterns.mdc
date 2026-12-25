@@ -159,7 +159,7 @@ All endpoints are in `AnvilUplinkCode/uplink_server.py`, decorated with `@anvil.
 
 - **Callable-level**: Each callable wraps its logic in try/except; errors return dicts with an `error` key
 - **Job-level**: Exceptions during `_process_job` write `state="error"` and the traceback to `status.json`
-- **Watchdog**: Jobs exceeding `WATCHDOG_TIMEOUT_MIN` (default 10 min) are killed; status is set to error with a user-facing message
+- **Watchdog**: Jobs exceeding `WATCHDOG_TIMEOUT_MIN` (default 20 min) or `NO_SIGNAL_TIMEOUT_SEC` (default 180 s with no status/PNG progress) are killed; status is set to error with a user-facing message
 - **Cancellation**: Workers check for a `.cancel` file in the job directory at each pipeline step
 - **Stale-job recovery (added 2026-08-18, merge `62beba4`)**: queued/running jobs whose `heartbeat_ts` goes stale, or jobs left in `running` after an uplink restart, may be automatically requeued (up to `RECOVERY_MAX_REQUEUE_ATTEMPTS`). Status polling and startup recovery both participate.
 - **Manual retry only for exhausted recovery**: once automatic requeue attempts are exhausted, the job is marked interrupted and the user must resubmit
@@ -168,7 +168,8 @@ All endpoints are in `AnvilUplinkCode/uplink_server.py`, decorated with `@anvil.
 
 | Setting | Source | Default |
 |---|---|---|
-| `WATCHDOG_TIMEOUT_MIN` | Env var or `vm_set_watchdog_timeout` | 10 minutes |
+| `WATCHDOG_TIMEOUT_MIN` | Env var or `vm_set_watchdog_timeout` | 20 minutes |
+| `NO_SIGNAL_TIMEOUT_SEC` | Env var | 180 seconds |
 | `WATCHDOG_KILL_GRACE_SEC` | Env var | 3 seconds |
 | `QUEUE_TIMEOUT_MIN` | Env var | 25 minutes |
 | `EXCLUDED_JOB_RETENTION_HOURS` | Constant | 24 hours |

@@ -186,13 +186,14 @@ specs_<id>/
 
 ## Configuration Dicts
 
-### PANEL_FINDER_DEFAULTS
-- **Location**: `uplink_server.py` lines 25-39
-- **Purpose**: Knobs for heuristic panel detection (PanelBoardSearch)
-- **Key fields**: `render_dpi` (1400), `aa_level`, `render_colorspace`, `min_void_area_fr`, `min_void_w_px`, `min_void_h_px`, `max_void_area_fr`, `void_w_fr_range`, `void_h_fr_range`, `min_whitespace_area_fr`, `margin_shave_px`, `pad`, `verbose`
+### ML_PANEL_FINDER_DEFAULTS & PANEL_FINDER_DEFAULTS
+- **Location**: `AnvilUplinkCode/uplink_server.py` (top config block)
+- **Backend selection env vars**: `PANEL_FINDER_BACKEND` (default `"ml"`, set `"heuristic"` for instant `PanelSearchToolV27` rollback), `PANEL_FINDER_MODEL_PATH`, `PANEL_FINDER_DEVICE`, `PANEL_FINDER_CONF_THRESHOLD` (default `0.5`)
+- **`ML_PANEL_FINDER_DEFAULTS`**: `render_dpi` (1400), `render_colorspace` (`"gray"`), `conf_threshold` (0.5), `min_area_fraction` (0.004), `max_area_fraction` (0.30), `pad` (6), `crop_pad_frac_x` (0.045), `crop_pad_frac_y` (0.02), `enforce_one_box` (False), `verbose` (True)
+- **`PANEL_FINDER_DEFAULTS`** (heuristic rollback/fallback `PanelSearchToolV27`): `render_dpi` (1400), `aa_level`, `render_colorspace`, `min_void_area_fr`, `min_void_w_px`, `min_void_h_px`, `max_void_area_fr`, `void_w_fr_range`, `void_h_fr_range`, `min_whitespace_area_fr`, `margin_shave_px`, `pad`, `verbose`
 
 ### _DEFAULT_OVERRIDES
-- **Location**: `uplink_server.py` lines 329-353
+- **Location**: `AnvilUplinkCode/uplink_server.py`
 - **Purpose**: Default UI override settings for part number selection
 - **Sub-dicts**: panelboards (bussing, breakers, rating, trim, enclosure, SPD), transformers (winding, temp, type, mounting), disconnects (switch type, enclosure, fusible, grounding)
 
@@ -200,9 +201,11 @@ specs_<id>/
 
 | Constant | Location | Value |
 |---|---|---|
-| `MAX_WORKERS` | uplink_server.py | 1 |
+| `MAX_WORKERS` | uplink_server.py | 4 |
 | `MAX_INFLIGHT_PER_USER` | uplink_server.py | 1 |
-| `WATCHDOG_TIMEOUT_MIN` | uplink_server.py (env) | 10 |
+| `WORKER_RECYCLE_AFTER_JOBS` | uplink_server.py (env `WORKER_RECYCLE_JOBS`) | 25 |
+| `WATCHDOG_TIMEOUT_MIN` | uplink_server.py (env) | 20 |
+| `NO_SIGNAL_TIMEOUT_SEC` | uplink_server.py (env) | 180 |
 | `WATCHDOG_KILL_GRACE_SEC` | uplink_server.py (env) | 3 |
 | `QUEUE_TIMEOUT_MIN` | uplink_server.py (env) | 25 |
 | `COMPATIBILITY_MAX_PANEL_ATTEMPTS` | uplink_server.py (env) | 3 |
@@ -250,25 +253,20 @@ Specs retention constants (in `uplink_server.py`): `EXCLUDED_JOB_RETENTION_HOURS
 
 ### readPdf() Return
 - **Location**: `MLTableDetection/TableDetectorML.py`
-- **Returns**: `list[str]` -- absolute paths to the panel PNGs the detector produced (same signature as the heuristic `PanelBoardSearch.readPdf()`).
-- **Side effects**: Populates `self.last_detection_boxes` (per-page list of `(x0, y0, x1, y1)` tuples in PDF points) and `self.last_detection_confidences` (parallel per-page list of floats).
-- **API alias**: `PanelBoardSearch = TableDetectorML` at the bottom of the module so callers that import the heuristic class name can swap to the ML implementation without other code changes.
+- **Signature**: `readPdf(pdf_path: str, candidate_callback: Optional[Callable[[str], bool]] = None) -> list[str]` (100% compatible with `PanelSearchToolV27.PanelBoardSearch.readPdf()`)
+- **Returns**: `list[str]` -- absolute paths to exported panel PNGs (or the single accepted crop path when `candidate_callback` returns `True`).
+- **Side effects**: Populates `self.last_detection_boxes` (un-expanded per-page `(x0, y0, x1, y1)` tuples in PDF points for exact mAP eval) and `self.last_detection_confidences`; writes full-page overlays to `{output_dir}/magenta_overlays/*_void_perimeters.png` and vector clips to `{output_dir}/cropped_tables_pdf/`.
+- **API alias**: `PanelBoardSearch = TableDetectorML` at the bottom of the module.
 
 ### TATR Fine-Tuned Checkpoint
 - **Location**: Saved by `MLTableDetection/train_table_transformer.py` via HuggingFace `Trainer`.
-- **Format**: HuggingFace model directory (not a single `.pt` file). The production v7 checkpoint at `~/Documents/TableAnnotations/models_v7/best/` contains:
-  - `model.safetensors` -- ~110 MB, fine-tuned `TableTransformerForObjectDetection` weights.
-  - `config.json` -- model config (includes `num_queries`, `id2label`, etc.).
-  - `preprocessor_config.json` -- image preprocessor (`AutoImageProcessor`) config; required to load via `AutoImageProcessor.from_pretrained()`.
-  - `training_args.bin` -- pickled `TrainingArguments` (recipe forensics).
-  - `trainer_state.json` -- 40 KB, full per-epoch `log_history` including 15 `eval_loss` / `eval_map_50` entries and `best_global_step` / `best_metric` (preserved from `checkpoint-2010/` before the intermediate checkpoints were deleted; see `known-issues.mdc` entry "v7 retrain -- DONE 2026-05-15").
-- **Current best (Paperspace)**: `~/Documents/TableAnnotations/models_v7/best/` -- mAP@0.5 = 0.8297 across 5 held-out PDFs. The same checkpoint (sha256-verified byte-identical) is also present on the AWS dev box at `/home/ubuntu/Documents/TableAnnotations/models_v7/best/` as of 2026-05-20 (path migrated from `/home/paperspace/...` on 2026-05-23).
-- **Resolution order** (in `TableDetectorML._resolve_default_tatr_model_path()`):
-  1. `~/Documents/TableAnnotations/models_v7/best` (resolves correctly on any host via the current user's home)
-  2. `/home/paperspace/Documents/TableAnnotations/models_v7/best` (Paperspace VM)
-  3. `/home/ubuntu/Documents/TableAnnotations/models_v7/best` (AWS dev box)
-  4. `/home/marco/Documents/TableAnnotations/models_v7/best` (Marco's laptop)
-  5. Fallback: `microsoft/table-transformer-detection` (HuggingFace pretrained, zero-shot quality).
+- **Format**: HuggingFace model directory containing `model.safetensors` (~110 MB), `config.json`, `preprocessor_config.json`, `training_args.bin`, and `trainer_state.json`.
+- **Current production model (`models_v10_prod/best/`)**: trained on all 77 unique human-labeled pages (`human_v1/`) + v10 synthetic recipe (`741` images / `2,262` boxes). `model.safetensors` sha256: `40f3bbd5b387354ac4f67f4c82ad58f3d1e1a5a4178b6ca689e37040b3516f19`, verified identical on Marco's laptop and Paperspace (`/home/paperspace/Documents/TableAnnotations/models_v10_prod/best/`). Validated holdout sibling `models_v10/best` achieved `mAP@0.5 = 0.8466`, `F1 = 0.865` on 5 strictly unseen PDFs.
+- **Resolution order** (in `TableDetectorML.DEFAULT_TATR_LOCAL_PATHS`):
+  1. `models_v10_prod/best` across `~/Documents/TableAnnotations/`, `/home/paperspace/...`, `/home/ubuntu/...`, `/home/marco/...`
+  2. `models_v10/best` across the same host paths
+  3. `models_v7/best` across the same host paths
+  4. Fallback: `microsoft/table-transformer-detection` (disabled in `uplink_server.py` via `require_local_model=True`, which falls back to heuristic `PanelSearchToolV27` instead).
 
 ## Data Flow
 
@@ -276,20 +274,18 @@ Specs retention constants (in `uplink_server.py`): `EXCLUDED_JOB_RETENTION_HOURS
 PDF (BlobMedia from Anvil UI)
     │
     ▼
-Page Filtering (one of):
-├── PageFilterV3/V4.readPdf() → (kept, dropped, filtered_pdf, log)  [heuristic]
-└── PageClassifierML.readPdf() → (kept, dropped, filtered_pdf, log) [ML]
+PageFilterV3.readPdf() → (kept, dropped, filtered_pdf, log)
     │
     ▼
-PanelBoardSearch.readPdf() → list[str]  (PNG crop paths)
+_create_panel_finder().readPdf() → list[str]  (TableDetectorML v10_prod primary; PanelSearchToolV27 rollback/fallback)
     │
     ▼  (for each PNG, sequential)
-BreakerTablePipeline.run() → dict  (results with analyzer/header/parser)
+BreakerTablePipeline.run() → dict  (results with analyzer/header/parser + MLCellReader fallback)
     │
     ▼
 _merge_component_from_btp() → component dict  (type, name, attrs, notes)
     │
-    ▼  (all components collected)
+    ▼  (_rules_safe_components() sanitizer applied)
 RulesEngine8.process_job({"defaults": ..., "items": [...]}) → dict  (part numbers per component)
     │
     ▼
