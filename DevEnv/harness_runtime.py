@@ -103,29 +103,12 @@ def create_production_panel_finder(
     dpi: int = 400,
     verbose: Optional[bool] = None,
 ):
-    """Instantiate production PanelSearchToolV27 with uplink_server defaults."""
+    """Instantiate production's active panel finder (TableDetectorML primary, PanelSearchToolV27 fallback)."""
     uplink = load_uplink_runtime()
-    defaults = dict(uplink.PANEL_FINDER_DEFAULTS)
-    if verbose is not None:
-        defaults["verbose"] = verbose
-
-    return uplink.PanelBoardSearch(
-        output_dir=str(output_dir),
-        dpi=dpi,
-        render_dpi=defaults["render_dpi"],
-        aa_level=defaults["aa_level"],
-        render_colorspace=defaults["render_colorspace"],
-        min_void_area_fr=defaults["min_void_area_fr"],
-        min_void_w_px=defaults["min_void_w_px"],
-        min_void_h_px=defaults["min_void_h_px"],
-        max_void_area_fr=defaults["max_void_area_fr"],
-        void_w_fr_range=defaults["void_w_fr_range"],
-        void_h_fr_range=defaults["void_h_fr_range"],
-        min_whitespace_area_fr=defaults["min_whitespace_area_fr"],
-        margin_shave_px=defaults["margin_shave_px"],
-        pad=defaults["pad"],
-        verbose=defaults["verbose"],
-    )
+    finder = uplink._create_panel_finder(output_dir=str(output_dir), dpi=dpi)
+    if verbose is not None and hasattr(finder, "verbose"):
+        finder.verbose = bool(verbose)
+    return finder
 
 
 def merge_component_from_btp(result_dict: dict, src_img: str) -> dict:
