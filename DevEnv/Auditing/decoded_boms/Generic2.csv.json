@@ -1,0 +1,546 @@
+{
+    "equipment": {
+        "RIA": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH50BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 50,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH50BE",
+                "quantity": 1,
+                "source_row": 2
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC50S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 50,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC50S",
+                "quantity": 1,
+                "source_row": 3
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ484L2",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 84,
+                "bus_amps": 225,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ484L2",
+                "quantity": 1,
+                "source_row": 4
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QH120",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QH",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 65
+                },
+                "raw_part_number": "QH120",
+                "quantity": 78,
+                "source_row": 5
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QH220",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QH",
+                "poles": 2,
+                "amps": 20,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 65
+                },
+                "raw_part_number": "QH220",
+                "quantity": 1,
+                "source_row": 6
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 1,
+                "source_row": 7
+            }
+        ],
+        "P1A": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH32BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 32,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH32BE",
+                "quantity": 1,
+                "source_row": 8
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC32S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 32,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC32S",
+                "quantity": 1,
+                "source_row": 9
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NF430L1",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NF",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 30,
+                "bus_amps": 125,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "600Y/347",
+                "raw_part_number": "NF430L1",
+                "quantity": 1,
+                "source_row": 10
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EDB14020",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EDB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 25,
+                    "120/240": 18,
+                    "240": 18,
+                    "277": 18
+                },
+                "raw_part_number": "EDB14020",
+                "quantity": 30,
+                "source_row": 11
+            }
+        ],
+        "R1": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH50BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 50,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH50BE",
+                "quantity": 1,
+                "source_row": 12
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC50S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 50,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC50S",
+                "quantity": 1,
+                "source_row": 13
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQ484L2",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NQ",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 84,
+                "bus_amps": 225,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "240",
+                "raw_part_number": "NQ484L2",
+                "quantity": 1,
+                "source_row": 14
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QH120",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QH",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 65
+                },
+                "raw_part_number": "QH120",
+                "quantity": 74,
+                "source_row": 15
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QH130",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QH",
+                "poles": 1,
+                "amps": 30,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 65
+                },
+                "raw_part_number": "QH130",
+                "quantity": 2,
+                "source_row": 16
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QOH240",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QOH",
+                "poles": 2,
+                "amps": 40,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "120/240": 42
+                },
+                "commercial_status": "discontinued",
+                "discontinued_date": "2023-06-30",
+                "raw_part_number": "QOH240",
+                "quantity": 1,
+                "source_row": 17
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "QH320",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "QH",
+                "poles": 3,
+                "amps": 20,
+                "mounting": "plug_on",
+                "interrupting_ka_by_voltage": {
+                    "240": 65
+                },
+                "raw_part_number": "QH320",
+                "quantity": 1,
+                "source_row": 18
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NQFP15",
+                "decode_status": "verified",
+                "type": "filler_plate_kit",
+                "panel_family": "NQ",
+                "units_per_kit": 15,
+                "raw_part_number": "NQFP15",
+                "quantity": 1,
+                "source_row": 19
+            }
+        ],
+        "P1": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH44BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 44,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH44BE",
+                "quantity": 1,
+                "source_row": 20
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC44S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 44,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC44S",
+                "quantity": 1,
+                "source_row": 21
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NF442L2",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NF",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 42,
+                "bus_amps": 250,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "600Y/347",
+                "raw_part_number": "NF442L2",
+                "quantity": 1,
+                "source_row": 22
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB14020",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 35,
+                    "240": 35,
+                    "277": 35
+                },
+                "raw_part_number": "EGB14020",
+                "quantity": 9,
+                "source_row": 23
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB34015",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 3,
+                "amps": 15,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 65,
+                    "240": 65,
+                    "480Y/277": 35
+                },
+                "raw_part_number": "EGB34015",
+                "quantity": 3,
+                "source_row": 24
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB34020",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 3,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 65,
+                    "240": 65,
+                    "480Y/277": 35
+                },
+                "raw_part_number": "EGB34020",
+                "quantity": 6,
+                "source_row": 25
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB34050",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 3,
+                "amps": 50,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 65,
+                    "240": 65,
+                    "480Y/277": 35
+                },
+                "raw_part_number": "EGB34050",
+                "quantity": 2,
+                "source_row": 26
+            }
+        ],
+        "L1": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH32BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 32,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH32BE",
+                "quantity": 1,
+                "source_row": 27
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC32S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 32,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC32S",
+                "quantity": 1,
+                "source_row": 28
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NF430L1",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NF",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 30,
+                "bus_amps": 125,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "600Y/347",
+                "raw_part_number": "NF430L1",
+                "quantity": 1,
+                "source_row": 29
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EGB14020",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EGB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 65,
+                    "120/240": 35,
+                    "240": 35,
+                    "277": 35
+                },
+                "raw_part_number": "EGB14020",
+                "quantity": 30,
+                "source_row": 30
+            }
+        ],
+        "LIA": [
+            {
+                "manufacturer": "SQD",
+                "part_number": "MH32BE",
+                "decode_status": "verified",
+                "type": "enclosure",
+                "nema": "1",
+                "height_in": 32,
+                "width_in": 20,
+                "depth_in": 5.75,
+                "blank_endwalls": true,
+                "raw_part_number": "MH32BE",
+                "quantity": 1,
+                "source_row": 31
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NC32S",
+                "decode_status": "verified",
+                "type": "trim",
+                "nema": "1",
+                "nominal_height_in": 32,
+                "mounting": "surface",
+                "vented": false,
+                "hinged": false,
+                "three_point_latch": false,
+                "raw_part_number": "NC32S",
+                "quantity": 1,
+                "source_row": 32
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "NF430L1",
+                "decode_status": "verified",
+                "type": "panel_interior",
+                "family": "NF",
+                "phase": 3,
+                "wires": 4,
+                "pole_spaces": 30,
+                "bus_amps": 125,
+                "bus_material": "aluminum",
+                "interior_main_type": "MLO",
+                "max_ac_voltage": "600Y/347",
+                "raw_part_number": "NF430L1",
+                "quantity": 1,
+                "source_row": 33
+            },
+            {
+                "manufacturer": "SQD",
+                "part_number": "EDB14020",
+                "decode_status": "verified",
+                "type": "branch_breaker",
+                "family": "EDB",
+                "poles": 1,
+                "amps": 20,
+                "mounting": "bolt_on",
+                "interrupting_ka_by_voltage": {
+                    "120": 25,
+                    "120/240": 18,
+                    "240": 18,
+                    "277": 18
+                },
+                "raw_part_number": "EDB14020",
+                "quantity": 30,
+                "source_row": 34
+            }
+        ]
+    },
+    "unassigned": []
+}
